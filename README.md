@@ -40,7 +40,10 @@ https://the-stand-in-catza.sprites.app
   original branch stays in history; both scores stay visible.
 - **Sweater status board.** A knitted SVG panel whose stitches encode
   score, boundary, facts, and concessions live. It is the status board,
-  not a costume.
+  not a costume. Every scenario knits a completely different ugly
+  sweater model: landlord in green with a reindeer, manager in a navy
+  turtleneck with argyle, clinic in cream and teal, custom in plum with
+  a star, and its Christmas lights follow your score.
 - **Letter and commitments.** Generated from the real transcript:
   your asks, the facts you used, dated commitments, and an honest
   correction if you floated a number below your floor.
