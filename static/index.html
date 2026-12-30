@@ -1,0 +1,234 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>The Stand-In. Rehearse the hard conversation.</title>
+<meta name="description" content="A personal rehearsal agent for hard conversations. It plays the other side, catches the sentence where you give away your boundary, and lets you rewind.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%23170914'/%3E%3Ccircle cx='16' cy='16' r='7' fill='none' stroke='%23f2b63c' stroke-width='2.5'/%3E%3Ccircle cx='16' cy='16' r='2.6' fill='%23f2b63c'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="/static/styles.css">
+</head>
+<body>
+<div class="stage-light" aria-hidden="true"></div>
+<header class="topbar">
+  <a class="brand" href="#" data-page="stage" aria-label="The Stand-In home">
+    <svg class="brand-mark" viewBox="0 0 32 32" aria-hidden="true"><circle cx="16" cy="16" r="12.5" class="bm-ring"/><circle cx="16" cy="16" r="7" class="bm-ring bm-ring-2"/><circle cx="16" cy="16" r="2.6" class="bm-core"/></svg>
+    <span>The Stand-In</span>
+  </a>
+  <nav class="pagenav" aria-label="Pages">
+    <button type="button" data-page="stage" class="navbtn is-active">Stage</button>
+    <button type="button" data-page="brief" class="navbtn">Brief</button>
+    <button type="button" data-page="proof" class="navbtn">Proof</button>
+    <button type="button" data-page="eval" class="navbtn">Eval</button>
+  </nav>
+  <div class="rolebox">
+    <label for="roleSelect">Role</label>
+    <select id="roleSelect" aria-label="Your role in this rehearsal room">
+      <option value="guest">Guest</option>
+      <option value="owner">Owner</option>
+      <option value="coach">Coach</option>
+      <option value="viewer">Viewer</option>
+    </select>
+  </div>
+</header>
+
+<main>
+  <!-- STAGE -->
+  <section id="page-stage" class="page is-active" aria-label="Rehearsal stage">
+    <div class="stage-grid">
+      <div class="stage-main" id="stageMain">
+        <h1 class="promise">Rehearse the hard conversation<br>before it <em>costs you</em>.</h1>
+        <div class="scenario-row" id="scenarioRow" role="group" aria-label="Choose a rehearsal"></div>
+
+        <div class="counterpart" id="counterpartBox">
+          <div class="cone" aria-hidden="true"></div>
+          <div class="orb" id="orb" aria-hidden="true">
+            <span class="orb-ring orb-ring-a"></span>
+            <span class="orb-ring orb-ring-b"></span>
+            <span class="orb-core"></span>
+            <span class="orb-wave"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></span>
+            <span class="orb-floor"></span>
+          </div>
+          <div class="counterpart-meta">
+            <p class="counterpart-name" id="counterpartName">Your counterpart</p>
+            <p class="counterpart-line" id="counterpartLine">The other side is waiting.</p>
+            <div class="counterpart-actions">
+              <button type="button" id="speakBtn" class="ghostbtn" disabled>
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9v6h4l5 4V5L8 9H4z"/><path d="M16 9c1.2 1.6 1.2 4.4 0 6M18.5 6.5c2.4 3.2 2.4 7.8 0 11"/></svg>
+                Hear this line</button>
+              <span class="voice-status" id="voiceStatus" role="status"></span>
+            </div>
+          </div>
+        </div>
+
+        <ol class="transcript" id="transcript" aria-label="Rehearsal transcript"></ol>
+
+        <form id="turnForm" class="composer">
+          <label class="sr-only" for="turnInput">Your line</label>
+          <textarea id="turnInput" rows="2" placeholder="Your line. Try: I can accept half today."></textarea>
+          <div class="composer-actions">
+            <button type="button" id="micBtn" class="micbtn" aria-pressed="false" aria-label="Speak your line">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg>
+              <span id="micLabel">Speak</span>
+            </button>
+            <button type="submit" id="sendBtn" class="primarybtn">Say it</button>
+          </div>
+        </form>
+        <p class="composer-note" id="composerNote" role="status"></p>
+
+        <div class="stage-actions">
+          <button type="button" id="rewindBtn" class="ghostbtn" disabled>
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 14 4 9l5-5"/><path d="M4 9h9a7 7 0 0 1 0 14h-3"/></svg>
+            Rewind to before the breach</button>
+          <button type="button" id="letterBtn" class="ghostbtn" disabled>
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12m0 0 4-4m-4 4-4-4"/><path d="M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2"/></svg>
+            <span id="letterLabel">Follow-up letter</span></button>
+        </div>
+        <div id="branchBox" class="branch-box" hidden></div>
+        <div id="coachBox" class="coach-box" hidden>
+          <label for="coachInput">Coach note</label>
+          <div class="coach-row">
+            <input id="coachInput" type="text" placeholder="One note for the owner">
+            <button type="button" id="coachBtn" class="ghostbtn">Add note</button>
+          </div>
+          <ul id="noteList" class="note-list"></ul>
+        </div>
+      </div>
+
+      <aside class="scorecard" aria-label="Scorecard">
+        <div class="score-frame">
+          <div class="score-head">
+            <p class="score-label">Session<br>score</p>
+            <p class="score-value"><span id="scoreValue">0</span><span class="score-max">/100</span></p>
+          </div>
+          <p class="floor-line" id="floorLine"></p>
+          <div class="sweater-scene" id="sweaterScene">
+            <div class="sweater-3d" id="sweaterTilt">
+              <svg id="sweater" viewBox="0 0 320 226" role="img"
+                   aria-label="Knitted status board. Stitches encode your score, boundary, and concessions."></svg>
+              <span class="sweater-sheen" aria-hidden="true"></span>
+            </div>
+          </div>
+          <ul class="sweater-legend">
+            <li><span class="sw sw-mint"></span>Kept</li>
+            <li><span class="sw sw-coral"></span>Breached</li>
+            <li><span class="sw sw-amber"></span>Clear ask</li>
+            <li><span class="sw sw-ivory"></span>Fact</li>
+            <li><span class="sw sw-blue"></span>Next step</li>
+          </ul>
+          <h2 class="marks-title" id="marksTitle" hidden>Why the score moved</h2>
+          <ul class="marks" id="marksList"></ul>
+          <h2 class="marks-title" id="commitTitle" hidden>Commitments</h2>
+          <ul class="commitments" id="commitList"></ul>
+        </div>
+      </aside>
+    </div>
+  </section>
+
+  <!-- BRIEF -->
+  <section id="page-brief" class="page" aria-label="Brief">
+    <div class="brief-grid">
+      <div>
+        <h1 class="page-title">Your brief</h1>
+        <p class="page-sub" id="briefDemoLabel">Demo brief, illustrative facts.</p>
+        <div class="brief-card">
+          <p class="brief-goal" id="briefGoal"></p>
+          <p class="brief-floor" id="briefFloor"></p>
+          <ul class="fact-list" id="factList"></ul>
+        </div>
+        <div class="ask-box">
+          <h2>Ask the brief</h2>
+          <p class="ask-sub">Cited, or refused. <span id="askSource" class="mono"></span></p>
+          <form id="askForm" class="ask-row">
+            <label class="sr-only" for="askInput">Question for the brief</label>
+            <input id="askInput" type="text" placeholder="What does the lease say about deductions?">
+            <button type="submit" class="primarybtn">Ask</button>
+          </form>
+          <div id="askResult" class="ask-result" role="status"></div>
+          <button type="button" id="indexBtn" class="ghostbtn">Index facts in Pinecone</button>
+          <span id="indexStatus" class="mono" role="status"></span>
+        </div>
+      </div>
+      <div>
+        <h1 class="page-title">Your own conversation</h1>
+        <p class="page-sub">Four lines. The counterpart is built from them.</p>
+        <form id="customForm" class="custom-form">
+          <label>Who is on the other side?
+            <input name="counterpart" type="text" placeholder="Ms. Rao, my landlord" required>
+          </label>
+          <label>Your goal, in one sentence
+            <input name="goal" type="text" placeholder="Get my full deposit back with a date in writing" required>
+          </label>
+          <label>Your facts, one per line
+            <textarea name="facts" rows="4" placeholder="Deposit was $900, receipt kept&#10;Photos show the flat clean&#10;No damage report was ever sent" required></textarea>
+          </label>
+          <label>Your floor, the line you will not cross
+            <input name="floor" type="text" placeholder="At least $700 back" required>
+          </label>
+          <button type="submit" class="primarybtn">Build my counterpart</button>
+          <p class="form-note" id="customNote" role="status"></p>
+        </form>
+        <div class="roles-box">
+          <h2>Who can do what</h2>
+          <ul class="roles-list" id="rolesList"></ul>
+          <p class="roles-note" id="workosNote"></p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- PROOF -->
+  <section id="page-proof" class="page" aria-label="Proof">
+    <h1 class="page-title">Proof, not promises</h1>
+    <p class="page-sub">Live probes through the Sprites gateway. Keys never enter this Sprite.</p>
+    <div class="proof-grid">
+      <div class="proof-block">
+        <h2>Connectors</h2>
+        <ul class="connector-list" id="connectorList"></ul>
+        <div class="proof-actions">
+          <button type="button" id="probeBtn" class="ghostbtn">Probe again</button>
+          <button type="button" id="githubBtn" class="ghostbtn">GitHub proof</button>
+          <button type="button" id="boxListBtn" class="ghostbtn">List Box folder</button>
+        </div>
+        <pre class="proof-out" id="connectorOut" aria-live="polite"></pre>
+      </div>
+      <div class="proof-block">
+        <h2>File the result</h2>
+        <p class="proof-sub">Owner only. Nothing files itself.</p>
+        <div class="proof-actions">
+          <button type="button" id="fileLetterBtn" class="ghostbtn">File letter to Box</button>
+          <button type="button" id="fileScoreBtn" class="ghostbtn">File scorecard to Box</button>
+        </div>
+        <pre class="proof-out" id="fileOut" aria-live="polite"></pre>
+        <h2 class="proof-h2-next">Nightly drill</h2>
+        <p class="proof-sub">Last run, called by a Sprite automation:</p>
+        <pre class="proof-out" id="automationOut">No drill has run yet.</pre>
+        <button type="button" id="drillBtn" class="ghostbtn">Run drill now (owner)</button>
+      </div>
+      <div class="proof-block">
+        <h2>Sessions</h2>
+        <p class="improvement" id="improvementLine"></p>
+        <ul class="session-list" id="sessionList"></ul>
+        <h2 class="proof-h2-next">Recent connector calls</h2>
+        <ul class="call-list" id="callList"></ul>
+      </div>
+    </div>
+  </section>
+
+  <!-- EVAL -->
+  <section id="page-eval" class="page" aria-label="Eval">
+    <h1 class="page-title">Published eval</h1>
+    <p class="page-sub">36 labelled turns, scored live by the same engine.</p>
+    <button type="button" id="evalRunBtn" class="primarybtn">Run the eval</button>
+    <div id="evalSummary" class="eval-summary" role="status"></div>
+    <div class="eval-table-wrap">
+      <table class="eval-table" id="evalTable" hidden>
+        <thead><tr><th>Scenario</th><th>Turn</th><th>Breach</th><th>Clear ask</th><th>Fact</th><th>Score</th></tr></thead>
+        <tbody></tbody>
+      </table>
+    </div>
+  </section>
+</main>
+<script src="/static/app.js"></script>
+</body>
+</html>
