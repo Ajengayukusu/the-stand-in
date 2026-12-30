@@ -3,6 +3,7 @@ const $ = (id) => document.getElementById(id);
 const state = {
   role: "guest", session: null, scenarios: [], recorder: null, chunks: [],
   prevMarks: 0, lastLine: "", shownScore: 0,
+  reaction: "", reactionFromScore: 0, yarnLoose: false,
 };
 const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
@@ -56,12 +57,14 @@ function applyRole() {
 }
 
 /* ---------- sweater status board: the ugly sweater, knitted from data ----------
-   Marker: ugly-sweater-max. A real ugly Christmas sweater: full yarn stitch
-   texture, pixel-knit reindeer, fair-isle bands, a draped strand of lights
-   that fills with score, pom-poms. Marks recolor band stitches in order. */
+   Marker: ugly-sweater-max ugly-sweater-max-2. A real ugly Christmas
+   sweater: full yarn stitch texture, pixel-knit reindeer flanked by the
+   scenario motif, THE STAND-IN knitted across the chest, fair-isle bands,
+   lights that fill with score and react live, pom-poms, and a loose yarn
+   thread when the boundary breaks. Marks recolor band stitches in order. */
 function drawSweater(session) {
   const svg = $("sweater");
-  svg.setAttribute("viewBox", "0 0 320 238");
+  svg.setAttribute("viewBox", "0 0 320 264");
   const marks = [];
   if (session) {
     for (const t of session.turns) for (const m of t.marks || []) marks.push(m.kind);
@@ -73,10 +76,10 @@ function drawSweater(session) {
                   next_step: "#7fd4ff", delay: "#c9a37e", apology: "#ff9d5c" };
 
   /* Silhouette: long sleeves, crew neck, straight hem. Perfectly symmetric. */
-  const body = "M112 26 L74 34 L40 52 L24 152 L58 160 L70 112 L70 204 L250 204 " +
-               "L250 112 L262 160 L296 152 L280 52 L246 34 L208 26 " +
+  const body = "M112 26 L74 34 L40 52 L24 178 L58 186 L70 128 L70 230 L250 230 " +
+               "L250 128 L262 186 L296 178 L280 52 L246 34 L208 26 " +
                "C192 44 128 44 112 26 Z";
-  const torso = "M70 34 L250 34 L250 204 L70 204 Z";
+  const torso = "M70 34 L250 34 L250 230 L70 230 Z";
 
   /* Pixel-knit helper: one yarn pixel with a darker under-edge. */
   const px = (x, y, s, fill) =>
@@ -111,7 +114,7 @@ function drawSweater(session) {
 
   /* Centrepiece: pixel-knit reindeer, antlers to scarf, mirror exact. */
   function reindeer() {
-    const s = 7.3, cx = 160, top = 79;
+    const s = 6.7, cx = 160, top = 100;
     const cell = (col, row, fill) => px(cx + col * s - s / 2, top + row * s, s, fill);
     const both = (col, row, fill) => cell(col, row, fill) + cell(-col, row, fill);
     let out = "";
@@ -147,7 +150,7 @@ function drawSweater(session) {
      bands. Each mark knits the next stitch in its colour. */
   function markStitches() {
     let out = "";
-    const rowsY = [57, 173], cols = 12, cw = 14.4, x0 = 73.6;
+    const rowsY = [80, 202], cols = 12, cw = 14.4, x0 = 73.6;
     for (let i = 0; i < 24; i++) {
       const r = Math.floor(i / cols), c = i % cols;
       const x = x0 + c * cw, y = rowsY[r];
@@ -173,11 +176,14 @@ function drawSweater(session) {
   function lights() {
     const bulbColors = ["#ff5d47", "#ffd75e", "#3ddc97", "#ff8fb3", "#7fd4ff"];
     const strands = [
-      { x1: 76, y1: 42, cx: 160, cy: 64, x2: 244, y2: 42 },
-      { x1: 76, y1: 156, cx: 160, cy: 178, x2: 244, y2: 156 },
+      { x1: 76, y1: 72, cx: 160, cy: 94, x2: 244, y2: 72 },
+      { x1: 76, y1: 188, cx: 160, cy: 210, x2: 244, y2: 188 },
     ];
     const per = 9, total = per * strands.length;
-    const lit = Math.round(score / 100 * total);
+    const reacting = state.reaction && !reducedMotion;
+    const lit = reacting && state.reaction === "agree" ? total
+      : reacting && state.reaction === "breach" ? total
+        : Math.round(score / 100 * total);
     let out = "", n = 0;
     for (const st of strands) {
       out += `<path d="M${st.x1} ${st.y1} Q${st.cx} ${st.cy} ${st.x2} ${st.y2}" ` +
@@ -189,8 +195,15 @@ function drawSweater(session) {
         const c = bulbColors[n % bulbColors.length];
         const on = n < lit;
         const flash = on && lastMark === "boundary_breached" && c === "#ff5d47";
-        const cls = flash ? "bulb bulb-flash" : (on ? "bulb bulb-on" : "bulb");
-        const delay = on && !reducedMotion ? ` style="animation-delay:${(n % 6) * 240}ms"` : "";
+        let cls = flash ? "bulb bulb-flash" : (on ? "bulb bulb-on" : "bulb");
+        let delay = on && !reducedMotion ? ` style="animation-delay:${(n % 6) * 240}ms"` : "";
+        if (reacting && state.reaction === "breach" && on) {
+          cls = "bulb bulb-out";
+          delay = ` style="animation-delay:${n * 85}ms"`;
+        } else if (reacting && state.reaction === "agree") {
+          cls = "bulb bulb-chase";
+          delay = ` style="animation-delay:${n * 75}ms"`;
+        }
         out += `<line x1="${x.toFixed(1)}" y1="${y.toFixed(1)}" x2="${x.toFixed(1)}" ` +
                `y2="${(y + 4).toFixed(1)}" stroke="#123d24" stroke-width="2"/>`;
         if (on) {
@@ -208,14 +221,18 @@ function drawSweater(session) {
 
   /* Pom-pom: a tight cluster of yarn puffs. */
   function pompom(cx, cy, r, main, accent) {
-    let out = `<circle cx="${cx}" cy="${cy + 1.6}" r="${r}" fill="rgba(20,8,4,.35)"/>`;
+    const bounce = state.reaction === "agree" && !reducedMotion;
+    let out = bounce
+      ? `<g class="pom pom-bounce" style="animation-delay:${Math.abs(cx - 160)}ms">`
+      : `<g class="pom">`;
+    out += `<circle cx="${cx}" cy="${cy + 1.6}" r="${r}" fill="rgba(20,8,4,.35)"/>`;
     const puffs = [[0, 0, 1], [-.62, -.3, .62], [.62, -.3, .62], [-.55, .42, .6],
                    [.55, .42, .6], [0, -.68, .6], [0, .66, .58]];
     puffs.forEach(([dx, dy, k], i) => {
       out += `<circle cx="${(cx + dx * r).toFixed(1)}" cy="${(cy + dy * r).toFixed(1)}" ` +
              `r="${(r * k).toFixed(1)}" fill="${i % 2 ? accent : main}"/>`;
     });
-    return out;
+    return out + "</g>";
   }
 
   /* Ribbing: even vertical ribs inside a clipped band. */
@@ -228,12 +245,88 @@ function drawSweater(session) {
     return out;
   }
 
+  /* Knitted name across the chest: stitch-pixel letters, festive colours. */
+  function nameBand() {
+    const glyphs = {
+      T: ["111","010","010","010","010"], H: ["101","101","111","101","101"],
+      E: ["111","100","110","100","111"], S: ["111","100","111","001","111"],
+      A: ["010","101","111","101","101"], N: ["101","111","111","101","101"],
+      D: ["110","101","101","101","110"], I: ["111","010","010","010","111"],
+      "-": ["000","000","111","000","000"], " ": ["000","000","000","000","000"],
+    };
+    const word = "THE STAND-IN";
+    const s = 3.35, unit = 4 * s, width = word.length * unit - s;
+    const x0 = 160 - width / 2, y0 = 50.5;
+    const palette = ["#f6eeda", "#ffd75e", "#ff8fb3", "#3ddc97", "#7fd4ff"];
+    let out = `<rect x="70" y="46" width="180" height="24" fill="#7a1f4d"/>` +
+      `<rect x="70" y="42" width="180" height="3" fill="#f2b63c"/>` +
+      `<rect x="70" y="71" width="180" height="3" fill="#3ddc97"/>`;
+    [...word].forEach((ch, i) => {
+      const g = glyphs[ch], fill = palette[i % palette.length];
+      g.forEach((row, r) => {
+        [...row].forEach((bit, c) => {
+          if (bit === "1") out += px(x0 + i * unit + c * s, y0 + r * s, s, fill);
+        });
+      });
+    });
+    return out;
+  }
+
+  /* Per-scenario pixel-knit motifs flanking the reindeer, mirrored pair. */
+  function scenarioMotifs() {
+    const scenario = session ? session.scenario : "landlord";
+    const grids = {
+      house: { rows: ["..RRR..", ".RRRRR.", "RRRRRRR", ".WBDBW.",
+                       ".WBDBW.", ".WWWWW."], ink: { R: "#ff5d47", W: "#f6eeda",
+                       B: "#7fd4ff", D: "#8a5a33" } },
+      key: { rows: [".GGG...", "G...G..", "G.G.G..", ".GGG...",
+                     "...G...", "...GG..", "...G.G."],
+             ink: { G: "#ffd75e" } },
+      briefcase: { rows: ["..GGG..", ".G...G.", "DDDDDDD", "DBBGBBD",
+                           "DBBBBBD", ".DDDDD."],
+                   ink: { B: "#e09a4a", G: "#ffd75e", D: "#5a3418" } },
+      cross: { rows: ["..RRR..", "..RRR..", "RRRRRRR", "RRRRRRR",
+                       "..RRR..", "..RRR.."], ink: { R: "#ff3b30" } },
+      star: { rows: ["...Y...", "..YYY..", "YYYYYYY", ".YYYYY.",
+                      "..YYY..", ".Y...Y.", "Y.....Y"], ink: { Y: "#ffd75e" } },
+    };
+    const pair = scenario === "landlord" ? ["house", "key"]
+      : scenario === "manager" ? ["briefcase", "briefcase"]
+      : scenario === "clinic" ? ["cross", "cross"] : ["star", "star"];
+    const s = 4.4;
+    function draw(name, cx, flip) {
+      const g = grids[name], top = 114;
+      let out = "";
+      g.rows.forEach((row, r) => {
+        [...row].forEach((ch, c) => {
+          if (ch === ".") return;
+          const col = flip ? row.length - 1 - c : c;
+          out += px(cx + (col - 3) * s - s / 2, top + r * s, s, g.ink[ch]);
+        });
+      });
+      return out;
+    }
+    return draw(pair[0], 89, false) + draw(pair[1], 231, true);
+  }
+
+  /* Loose yarn: the hem unravels when the boundary breaks. */
+  function looseYarn() {
+    if (!state.yarnLoose) return "";
+    return `<path class="yarn-strand" d="M236 227 C 248 240, 254 231, 261 240" ` +
+      `fill="none" stroke="#ff5d47" stroke-width="3" stroke-linecap="round"/>` +
+      `<g class="yarn-ball"><circle cx="270" cy="248" r="11" fill="#ff5d47"/>` +
+      `<path d="M260 243 C 266 238, 274 238, 280 244 M259 250 C 266 245, 275 245, 281 251 ` +
+      `M264 239 C 261 246, 261 252, 265 258 M276 239 C 279 246, 279 252, 275 258" ` +
+      `fill="none" stroke="#c1272d" stroke-width="2.2" stroke-linecap="round"/>` +
+      `<circle cx="266" cy="243" r="2.4" fill="rgba(255,255,255,.55)"/></g>`;
+  }
+
   // Score band under the hem, one segment per step of score.
   const cols = 12, cw = 14.4, x0 = 73.6;
   const filled = Math.round(score / 100 * cols);
   let bandCells = "";
   for (let c = 0; c < cols; c++) {
-    bandCells += `<rect x="${x0 + c * cw + 1}" y="216" width="${cw - 3}" height="10" rx="3" ` +
+    bandCells += `<rect x="${x0 + c * cw + 1}" y="242" width="${cw - 3}" height="10" rx="3" ` +
       `fill="${c < filled ? "#f2b63c" : "#2c1730"}" stroke="rgba(20,8,4,.35)" stroke-width=".7"/>`;
   }
 
@@ -257,28 +350,28 @@ function drawSweater(session) {
     // Garment base and sleeve shading.
     `<path d="${body}" fill="url(#knitBody)" stroke="#082a15" stroke-width="2.4" stroke-linejoin="round"/>` +
     `<g clip-path="url(#garmentClip)">` +
-    `<rect x="24" y="26" width="46" height="178" fill="rgba(0,0,0,.20)"/>` +
-    `<rect x="250" y="26" width="46" height="178" fill="rgba(0,0,0,.20)"/>` +
+    `<rect x="24" y="26" width="46" height="204" fill="rgba(0,0,0,.20)"/>` +
+    `<rect x="250" y="26" width="46" height="204" fill="rgba(0,0,0,.20)"/>` +
     // Sleeve fair-isle stripes, mirrored, riding the arm angle.
     `<g stroke-linecap="round" fill="none">` +
-    `<path d="M34 104 L66 112" stroke="#c1272d" stroke-width="9"/>` +
-    `<path d="M286 104 L254 112" stroke="#c1272d" stroke-width="9"/>` +
-    `<path d="M31 118 L63 126" stroke="#f2b63c" stroke-width="4"/>` +
-    `<path d="M289 118 L257 126" stroke="#f2b63c" stroke-width="4"/>` +
-    `<path d="M37 92 L69 100" stroke="#ff8fb3" stroke-width="4"/>` +
-    `<path d="M283 92 L251 100" stroke="#ff8fb3" stroke-width="4"/></g>` +
+    `<path d="M34 130 L66 138" stroke="#c1272d" stroke-width="9"/>` +
+    `<path d="M286 130 L254 138" stroke="#c1272d" stroke-width="9"/>` +
+    `<path d="M31 144 L63 152" stroke="#f2b63c" stroke-width="4"/>` +
+    `<path d="M289 144 L257 152" stroke="#f2b63c" stroke-width="4"/>` +
+    `<path d="M37 118 L69 126" stroke="#ff8fb3" stroke-width="4"/>` +
+    `<path d="M283 118 L251 126" stroke="#ff8fb3" stroke-width="4"/></g>` +
     // Torso bands, reindeer, then yarn texture over everything.
     `<g clip-path="url(#torsoClip)">` +
-    band(50, "#c1272d", 0) + band(166, "#7a1f4d", 1) + reindeer() +
+    nameBand() + band(74, "#c1272d", 0) + band(196, "#c1272d", 1) + reindeer() + scenarioMotifs() +
     `</g>` +
     `<path d="${body}" fill="url(#yarnV)"/>` +
     `<path d="${body}" fill="url(#knitLight)"/>` +
     // Hem ribbing over the bottom band edge.
-    `<rect x="70" y="188" width="180" height="16" fill="#0d3d20"/>` +
-    ribs(76, 246, 190, 202, 8.5, "#1d6b3c") +
+    `<rect x="70" y="214" width="180" height="16" fill="#0d3d20"/>` +
+    ribs(76, 246, 216, 228, 8.5, "#1d6b3c") +
     // Cuffs: ribbed ends on both sleeves.
-    `<path d="M24 140 L58 148 L58 160 L24 152 Z" fill="#c1272d"/>` +
-    `<path d="M296 140 L262 148 L262 160 L296 152 Z" fill="#c1272d"/>` +
+    `<path d="M24 166 L58 174 L58 186 L24 178 Z" fill="#c1272d"/>` +
+    `<path d="M296 166 L262 174 L262 186 L296 178 Z" fill="#c1272d"/>` +
     `</g>` +
     // Collar: thick ribbed crew neck in coral with gold trim.
     `<path d="M112 26 C128 44 192 44 208 26" fill="none" stroke="#c1272d" ` +
@@ -289,12 +382,12 @@ function drawSweater(session) {
     `stroke-width="3" stroke-linecap="round"/>` +
     // Data layer: mark stitches, lights, pom-poms, score band.
     markStitches() + lights() +
-    pompom(160, 52, 8, "#f6eeda", "#ff8fb3") +
-    pompom(76, 204, 7.5, "#ff5d47", "#f6eeda") +
-    pompom(244, 204, 7.5, "#ff5d47", "#f6eeda") +
-    pompom(38, 158, 6.5, "#ffd75e", "#ff8fb3") +
-    pompom(282, 158, 6.5, "#ffd75e", "#ff8fb3") +
-    bandCells;
+    pompom(160, 38, 7, "#f6eeda", "#ff8fb3") +
+    pompom(76, 230, 7.5, "#ff5d47", "#f6eeda") +
+    pompom(244, 230, 7.5, "#ff5d47", "#f6eeda") +
+    pompom(38, 184, 6.5, "#ffd75e", "#ff8fb3") +
+    pompom(282, 184, 6.5, "#ffd75e", "#ff8fb3") +
+    looseYarn() + bandCells;
   state.prevMarks = marks.length;
 }
 
@@ -407,6 +500,7 @@ async function startScenario(id) {
     method: "POST", body: JSON.stringify({ scenario: id }) });
   if (status >= 300) { $("composerNote").textContent = data.error || "Could not start."; return; }
   state.prevMarks = 0; state.shownScore = 0; state.lastLine = "";
+  state.reaction = ""; state.yarnLoose = false;
   renderSession(data);
   $("turnInput").focus();
 }
@@ -421,8 +515,21 @@ $("turnForm").addEventListener("submit", async (e) => {
   $("sendBtn").disabled = false;
   if (status >= 300) { $("composerNote").textContent = data.error || "Turn failed."; return; }
   $("turnInput").value = "";
-  renderSession(data);
   const breach = (data.last_marks || []).some((m) => m.kind === "boundary_breached");
+  const accepted = !!(data.last_reply && data.last_reply.accepted);
+  state.reactionFromScore = state.session ? state.session.score : 0;
+  state.reaction = reducedMotion ? "" : breach ? "breach" : accepted ? "agree" : "";
+  state.yarnLoose = breach;
+  renderSession(data);
+  if (state.reaction) {
+    const scene = $("sweaterScene");
+    if (state.reaction === "agree") scene.classList.add("is-celebrating");
+    setTimeout(() => {
+      state.reaction = "";
+      scene.classList.remove("is-celebrating");
+      if (state.session) drawSweater(state.session);
+    }, 2100);
+  }
   if (breach && !reducedMotion) {
     const stage = $("page-stage"), scene = $("sweaterScene");
     stage.classList.remove("breach-flash"); void stage.offsetWidth;
@@ -445,6 +552,7 @@ async function rewind(turnIdx) {
   const { status, data } = await api(`/api/sessions/${state.session.id}/rewind`, {
     method: "POST", body: JSON.stringify(turnIdx == null ? {} : { turn_idx: turnIdx }) });
   if (status >= 300) { $("composerNote").textContent = data.error || "Rewind failed."; return; }
+  state.reaction = ""; state.yarnLoose = false;
   if (!reducedMotion) {
     const main = $("stageMain");
     main.classList.add("is-rewinding");
@@ -694,6 +802,76 @@ $("evalRunBtn").addEventListener("click", async () => {
   $("evalRunBtn").disabled = false;
   renderEval(data);
 });
+
+/* ---------- downloadable sweater card ---------- */
+async function downloadSweaterCard() {
+  const btn = $("sweaterCardBtn"), label = $("sweaterCardLabel");
+  const session = state.session;
+  const score = session ? session.score : 0;
+  const found = state.scenarios.find((x) => session && x.id === session.scenario);
+  const scenarioName = found ? found.title
+    : session && session.scenario === "custom" ? "Your own conversation"
+    : "Rehearse the hard conversation";
+  const clone = $("sweater").cloneNode(true);
+  clone.setAttribute("xmlns", "http://www.w3.org/2000/svg");
+  clone.setAttribute("width", "960");
+  clone.setAttribute("height", "792");
+  const svgText = new XMLSerializer().serializeToString(clone);
+  const img = new Image();
+  const url = URL.createObjectURL(new Blob([svgText], { type: "image/svg+xml" }));
+  try {
+    await new Promise((resolve, reject) => {
+      img.onload = resolve; img.onerror = reject; img.src = url;
+    });
+    const canvas = document.createElement("canvas");
+    canvas.width = 1200; canvas.height = 1500;
+    const ctx = canvas.getContext("2d");
+    const bg = ctx.createLinearGradient(0, 0, 0, 1500);
+    bg.addColorStop(0, "#2b1428"); bg.addColorStop(.55, "#170914");
+    bg.addColorStop(1, "#100510");
+    ctx.fillStyle = bg; ctx.fillRect(0, 0, 1200, 1500);
+    const glow = ctx.createRadialGradient(600, 130, 40, 600, 130, 720);
+    glow.addColorStop(0, "rgba(242,182,60,.30)"); glow.addColorStop(1, "rgba(242,182,60,0)");
+    ctx.fillStyle = glow; ctx.fillRect(0, 0, 1200, 1500);
+    ctx.strokeStyle = "rgba(242,182,60,.55)"; ctx.lineWidth = 3;
+    ctx.strokeRect(36, 36, 1128, 1428);
+    ctx.textAlign = "center";
+    ctx.fillStyle = "#f5ecdd";
+    ctx.font = "700 74px Georgia, serif";
+    ctx.fillText("THE STAND-IN", 600, 142);
+    ctx.fillStyle = "#f2b63c";
+    ctx.font = "600 34px Georgia, serif";
+    ctx.fillText(scenarioName, 600, 202, 1040);
+    ctx.drawImage(img, 120, 238, 960, 792);
+    ctx.fillStyle = "#f5ecdd";
+    ctx.font = "700 118px Georgia, serif";
+    ctx.fillText(String(score), 600, 1188);
+    ctx.fillStyle = "#cdb29f";
+    ctx.font = "34px Georgia, serif";
+    ctx.fillText("session score / 100", 600, 1246);
+    ctx.fillStyle = "#f2b63c";
+    ctx.font = "600 36px Georgia, serif";
+    ctx.fillText("Rehearse the hard conversation before it costs you.", 600, 1332, 1040);
+    ctx.fillStyle = "#a0806d";
+    ctx.font = "30px monospace";
+    ctx.fillText("the-stand-in-catza.sprites.app", 600, 1404);
+    const blob = await new Promise((resolve) => canvas.toBlob(resolve, "image/png"));
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(blob);
+    a.download = "stand-in-sweater.png";
+    a.click();
+    setTimeout(() => URL.revokeObjectURL(a.href), 4000);
+    btn.classList.add("is-done"); label.textContent = "Card downloaded";
+    setTimeout(() => { btn.classList.remove("is-done");
+                       label.textContent = "Download sweater card"; }, 2200);
+  } catch {
+    label.textContent = "Card failed, try again";
+    setTimeout(() => { label.textContent = "Download sweater card"; }, 2200);
+  } finally {
+    URL.revokeObjectURL(url);
+  }
+}
+$("sweaterCardBtn").addEventListener("click", downloadSweaterCard);
 
 /* ---------- sweater 3D tilt ---------- */
 (function tilt() {
