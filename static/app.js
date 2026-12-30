@@ -927,7 +927,10 @@ function renderSession(s) {
   $("speakBtn").disabled = !lastCounter;
   $("orb").classList.toggle("is-pressing",
     !!lastCounter && ["pocket", "guilt", "paperwork", "delay"].includes(lastCounter.tactic));
-  rollScore(s.score);
+  const scored = s.turns.some((t) => t.role === "user");
+  document.querySelector(".score-max").style.visibility = scored ? "visible" : "hidden";
+  if (scored) rollScore(s.score);
+  else { state.shownScore = 0; $("scoreValue").textContent = "–"; }
   const f = brief.floor;
   $("floorLine").textContent = f.kind === "hours_cap"
     ? `Your cap: ${f.amount} extra hours a week. Goal: ${brief.goal}`
