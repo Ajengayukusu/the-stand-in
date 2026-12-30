@@ -7,6 +7,93 @@ const state = {
 };
 const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
+/* ---------- sweater ornaments: swap accessories to taste ----------
+   Marker: ugly-sweater-ornaments. Eight toggleable ornaments drawn on
+   every garment model, a scarf colour choice, and a light colour theme.
+   Choices persist in localStorage and ride along in the card download. */
+const ORNAMENTS = [
+  ["hat", "Santa hat"], ["scarf", "Scarf"], ["garland", "Garland"],
+  ["bells", "Bells"], ["canes", "Candy canes"], ["star", "Star"],
+  ["brooch", "Snowflake"], ["wings", "Wings"],
+];
+const SCARF_COLORS = {
+  crimson: ["#c1272d", "#f6eeda"], mint: ["#1d9e75", "#ffd75e"],
+  gold: ["#e8a83e", "#7a1f4d"],
+};
+const LIGHT_THEMES = {
+  model: null,
+  multi: ["#ff5d47", "#ffd75e", "#3ddc97", "#ff8fb3", "#7fd4ff"],
+  gold: ["#ffd75e", "#f2b63c", "#fff3c4", "#e8a83e", "#ffd75e"],
+  icy: ["#bfe9ff", "#7fd4ff", "#ffffff", "#4db8e8", "#d8f4ff"],
+};
+state.ornaments = { on: [], scarf: "crimson", lights: "model" };
+state.ornamentPop = "";
+try {
+  const saved = JSON.parse(localStorage.getItem("standin-ornaments-v1") || "null");
+  if (saved && Array.isArray(saved.on)) {
+    state.ornaments.on = saved.on.filter((id) =>
+      ORNAMENTS.some(([k]) => k === id));
+    if (SCARF_COLORS[saved.scarf]) state.ornaments.scarf = saved.scarf;
+    if (saved.lights in LIGHT_THEMES) state.ornaments.lights = saved.lights;
+  }
+} catch { /* private mode: ornaments simply do not persist */ }
+function saveOrnaments() {
+  try {
+    localStorage.setItem("standin-ornaments-v1", JSON.stringify(state.ornaments));
+  } catch { /* ignore */ }
+}
+function renderOrnamentPicker() {
+  const grid = $("ornamentGrid");
+  if (!grid) return;
+  grid.innerHTML = ORNAMENTS.map(([id, label]) => {
+    const on = state.ornaments.on.includes(id);
+    return `<button type="button" class="ornament-chip${on ? " is-on" : ""}" ` +
+      `data-ornament="${id}" aria-pressed="${on}">` +
+      `<span class="ornament-dot" aria-hidden="true"></span>${label}</button>`;
+  }).join("");
+  grid.querySelectorAll("[data-ornament]").forEach((chip) =>
+    chip.addEventListener("click", () => {
+      const id = chip.dataset.ornament;
+      const on = state.ornaments.on.includes(id);
+      state.ornaments.on = on
+        ? state.ornaments.on.filter((x) => x !== id)
+        : [...state.ornaments.on, id];
+      state.ornamentPop = on ? "" : id;
+      saveOrnaments(); renderOrnamentPicker(); drawSweater(state.session);
+      state.ornamentPop = "";
+    }));
+  const swatch = (kind, value, label, bg) => {
+    const on = state.ornaments[kind] === value;
+    return `<button type="button" class="swatch${on ? " is-on" : ""}" ` +
+      `data-swatch="${kind}:${value}" aria-pressed="${on}" aria-label="${label}" ` +
+      `title="${label}"><span style="background:${bg}"></span></button>`;
+  };
+  $("scarfSwatches").innerHTML =
+    swatch("scarf", "crimson", "Crimson scarf", "#c1272d") +
+    swatch("scarf", "mint", "Mint scarf", "#1d9e75") +
+    swatch("scarf", "gold", "Gold scarf", "#e8a83e");
+  $("lightSwatches").innerHTML =
+    swatch("lights", "model", "Model lights",
+           "linear-gradient(135deg,#3ddc97,#f2b63c)") +
+    swatch("lights", "multi", "Multicolor lights",
+           "linear-gradient(135deg,#ff5d47,#ffd75e 45%,#3ddc97 75%,#7fd4ff)") +
+    swatch("lights", "gold", "Gold lights",
+           "linear-gradient(135deg,#fff3c4,#e8a83e)") +
+    swatch("lights", "icy", "Icy lights",
+           "linear-gradient(135deg,#ffffff,#4db8e8)");
+  document.querySelectorAll("[data-swatch]").forEach((btn) =>
+    btn.addEventListener("click", () => {
+      const [kind, value] = btn.dataset.swatch.split(":");
+      state.ornaments[kind] = value;
+      if (kind === "scarf" && !state.ornaments.on.includes("scarf")) {
+        state.ornaments.on = [...state.ornaments.on, "scarf"];
+        state.ornamentPop = "scarf";
+      }
+      saveOrnaments(); renderOrnamentPicker(); drawSweater(state.session);
+      state.ornamentPop = "";
+    }));
+}
+
 async function api(path, opts = {}) {
   const res = await fetch(path, {
     ...opts,
@@ -428,9 +515,11 @@ function drawSweater(session) {
         const t = (i + .5) / per, u = 1 - t;
         const x = u * u * st.x1 + 2 * u * t * st.cx + t * t * st.x2;
         const y = u * u * st.y1 + 2 * u * t * st.cy + t * t * st.y2;
-        const c = T.bulbs[n % T.bulbs.length];
+        const palette = LIGHT_THEMES[state.ornaments.lights] || T.bulbs;
+        const c = palette[n % palette.length];
         const on = n < lit;
-        const flash = on && lastMark === "boundary_breached" && c === "#ff5d47";
+        const flash = on && lastMark === "boundary_breached" &&
+                      (c === "#ff5d47" || n % 5 === 0);
         let cls = flash ? "bulb bulb-flash" : (on ? "bulb bulb-on" : "bulb");
         let delay = on && !reducedMotion ? ` style="animation-delay:${(n % 6) * 240}ms"` : "";
         if (reacting && state.reaction === "breach" && on) {
@@ -583,6 +672,150 @@ function drawSweater(session) {
       `stroke-width="3" stroke-linecap="round"/>`;
   }
 
+  /* Ornaments: accessories the wearer swaps to taste. Each sits clear of
+     the centrepiece and the data layer, on every garment model. */
+  const hasOrn = (id) => state.ornaments.on.includes(id);
+  const orn = (id, inner) =>
+    `<g class="ornament${state.ornamentPop === id ? " ornament-new" : ""}">${inner}</g>`;
+
+  function ornWings() {
+    if (!hasOrn("wings")) return "";
+    let out = "";
+    for (const dir of [-1, 1]) {
+      const rows = [[104, 78, -34], [112, 108, -12], [108, 138, 12]];
+      for (const [dx, cy, tilt] of rows) {
+        const cx = 160 + dir * dx;
+        out += `<ellipse cx="${cx}" cy="${cy}" rx="36" ry="13.5" fill="#f6eeda" ` +
+               `stroke="#d9b96a" stroke-width="2" ` +
+               `transform="rotate(${dir * tilt} ${cx} ${cy})"/>` +
+               `<ellipse cx="${cx + dir * 8}" cy="${cy}" rx="24" ry="8" fill="#ffd9e4" ` +
+               `transform="rotate(${dir * tilt} ${cx} ${cy})"/>`;
+      }
+    }
+    return orn("wings", out);
+  }
+
+  function ornScarf() {
+    if (!hasOrn("scarf")) return "";
+    const [main, stripe] = SCARF_COLORS[state.ornaments.scarf];
+    // Wrap across the neck, one striped tail down the right shoulder.
+    return orn("scarf",
+      `<path d="M104 22 C130 38 190 38 216 22 L216 36 C190 52 130 52 104 36 Z" ` +
+      `fill="${main}" stroke="rgba(20,8,4,.4)" stroke-width="1.8"/>` +
+      `<path d="M114 31 C138 45 182 45 206 31" fill="none" stroke="${stripe}" ` +
+      `stroke-width="4" stroke-linecap="round"/>` +
+      `<circle cx="222" cy="33" r="7.5" fill="${main}" ` +
+      `stroke="rgba(20,8,4,.4)" stroke-width="1.6"/>` +
+      `<path d="M224 36 L244 31 L252 94 L232 98 Z" fill="${main}" ` +
+      `stroke="rgba(20,8,4,.4)" stroke-width="1.8" stroke-linejoin="round"/>` +
+      `<path d="M227 54 L247 49 M229 70 L249 65 M231 86 L251 81" stroke="${stripe}" ` +
+      `stroke-width="5" stroke-linecap="round"/>` +
+      `<path d="M235 98 L234 106 M242 97 L242 105 M249 95 L250 103" ` +
+      `stroke="${stripe}" stroke-width="2.6" stroke-linecap="round"/>`);
+  }
+
+  function ornGarland() {
+    if (!hasOrn("garland")) return "";
+    const palette = LIGHT_THEMES[state.ornaments.lights] || T.bulbs;
+    let out = `<path d="M74 216 Q160 242 246 216" fill="none" stroke="#14532d" ` +
+              `stroke-width="8" stroke-linecap="round"/>` +
+              `<path d="M74 216 Q160 242 246 216" fill="none" stroke="#2bb673" ` +
+              `stroke-width="4.5" stroke-linecap="round" stroke-dasharray="6 7"/>`;
+    for (let i = 0; i < 9; i++) {
+      const t = (i + .5) / 9, u = 1 - t;
+      const x = u * u * 74 + 2 * u * t * 160 + t * t * 246;
+      const y = u * u * 216 + 2 * u * t * 242 + t * t * 216;
+      const c = palette[i % palette.length];
+      out += `<circle cx="${x.toFixed(1)}" cy="${(y + 4).toFixed(1)}" r="5.2" fill="${c}" ` +
+             `stroke="rgba(20,8,4,.4)" stroke-width=".9"/>` +
+             `<circle cx="${(x - 1.7).toFixed(1)}" cy="${(y + 2.2).toFixed(1)}" r="1.5" ` +
+             `fill="rgba(255,255,255,.85)"/>`;
+    }
+    // Bow at the lowest point of the swag.
+    out += `<path d="M160 231 L146 223 L146 239 Z M160 231 L174 223 L174 239 Z" ` +
+           `fill="#ff3b30" stroke="#b91c1c" stroke-width="1.6" stroke-linejoin="round"/>` +
+           `<circle cx="160" cy="231" r="4.2" fill="#c1272d"/>`;
+    return orn("garland", out);
+  }
+
+  function ornBells() {
+    if (!hasOrn("bells")) return "";
+    const cuffY = scenario === "clinic" ? 154 : scenario === "custom" ? 192 : 186;
+    const bellX = scenario === "clinic" ? 48 : 41;
+    let out = "";
+    for (const dir of [-1, 1]) {
+      const cx = 160 + dir * (160 - bellX), top = cuffY + 8;
+      out += `<line x1="${cx}" y1="${cuffY - 2}" x2="${cx}" y2="${top + 4}" ` +
+             `stroke="#7a1f2d" stroke-width="3.4" stroke-linecap="round"/>` +
+             `<circle cx="${cx}" cy="${top + 6}" r="4" fill="none" stroke="#c98a12" stroke-width="2.6"/>` +
+             `<path d="M${cx - 11} ${top + 26} C${cx - 11} ${top + 12} ${cx - 6} ${top + 8} ` +
+             `${cx} ${top + 8} C${cx + 6} ${top + 8} ${cx + 11} ${top + 12} ${cx + 11} ${top + 26} ` +
+             `L${cx + 13} ${top + 30} L${cx - 13} ${top + 30} Z" fill="#ffd75e" ` +
+             `stroke="#c98a12" stroke-width="2" stroke-linejoin="round"/>` +
+             `<line x1="${cx - 6}" y1="${top + 30}" x2="${cx + 6}" y2="${top + 30}" ` +
+             `stroke="#8a5a12" stroke-width="2.6" stroke-linecap="round"/>` +
+             `<circle cx="${cx}" cy="${top + 34}" r="3.4" fill="#c98a12"/>` +
+             `<circle cx="${cx - 5}" cy="${top + 16}" r="2.2" fill="rgba(255,255,255,.8)"/>`;
+    }
+    return orn("bells", out);
+  }
+
+  function ornCanes() {
+    if (!hasOrn("canes")) return "";
+    let out = "";
+    for (const dir of [-1, 1]) {
+      const x = 160 + dir * 76;
+      const d = `M${x} 174 L${x} 130 A10.5 10.5 0 0 ${dir < 0 ? 1 : 0} ` +
+                `${x - dir * 21} 130`;
+      out += `<path d="${d}" fill="none" stroke="rgba(20,8,4,.4)" stroke-width="12" ` +
+             `stroke-linecap="round"/>` +
+             `<path d="${d}" fill="none" stroke="#ffffff" stroke-width="9.4" ` +
+             `stroke-linecap="round"/>` +
+             `<path d="${d}" fill="none" stroke="#ff3b30" stroke-width="9.4" ` +
+             `stroke-linecap="butt" stroke-dasharray="7.5 10.5" stroke-dashoffset="4"/>`;
+    }
+    return orn("canes", out);
+  }
+
+  function ornBrooch() {
+    if (!hasOrn("brooch")) return "";
+    return orn("brooch",
+      `<circle cx="270" cy="84" r="14.5" fill="#2c0f38" stroke="#f2b63c" stroke-width="3"/>` +
+      snowflake(270, 84, 8.5, "#ffffff", "#7fd4ff"));
+  }
+
+  function ornHat() {
+    if (!hasOrn("hat")) return "";
+    return orn("hat",
+      `<g transform="rotate(-13 104 30)">` +
+      `<path d="M76 36 C82 14 100 3 120 5 C111 13 117 20 128 22 ` +
+      `C115 26 109 32 109 40 L80 40 Z" fill="#d92323" ` +
+      `stroke="rgba(20,8,4,.4)" stroke-width="1.8" stroke-linejoin="round"/>` +
+      `<path d="M88 32 C92 18 102 10 114 8" fill="none" stroke="rgba(255,255,255,.4)" ` +
+      `stroke-width="4" stroke-linecap="round"/>` +
+      `<rect x="72" y="34" width="60" height="12" rx="6" fill="#ffffff" ` +
+      `stroke="rgba(20,8,4,.25)" stroke-width="1.4"/>` +
+      `<circle cx="130" cy="24" r="8" fill="#ffffff" stroke="rgba(20,8,4,.2)" stroke-width="1.2"/>` +
+      `<circle cx="124" cy="19" r="4.6" fill="#ffffff"/><circle cx="136" cy="29" r="4.6" fill="#ffffff"/>` +
+      `</g>`);
+  }
+
+  function ornStar() {
+    if (!hasOrn("star")) return "";
+    let d = "";
+    for (let i = 0; i < 10; i++) {
+      const rad = i % 2 ? 7.4 : 16;
+      const a = -Math.PI / 2 + i * Math.PI / 5;
+      d += `${i ? "L" : "M"}${(160 + rad * Math.cos(a)).toFixed(1)} ` +
+           `${(19 + rad * Math.sin(a)).toFixed(1)} `;
+    }
+    return orn("star",
+      `<circle cx="160" cy="19" r="21" fill="#ffd75e" opacity=".22"/>` +
+      `<path d="${d}Z" fill="#ffd75e" stroke="#c98a12" stroke-width="2.2" ` +
+      `stroke-linejoin="round"/>` +
+      `<circle cx="160" cy="19" r="3" fill="#fff3c4"/>`);
+  }
+
   /* Loose yarn: the hem unravels when the boundary breaks. */
   function looseYarn() {
     if (!state.yarnLoose) return "";
@@ -621,7 +854,8 @@ function drawSweater(session) {
     `<clipPath id="garmentClip"><path d="${body}"/></clipPath>` +
     `<clipPath id="torsoClip"><path d="${torso}"/></clipPath></defs>` +
 
-    // Garment base and sleeve shading.
+    // Wings peek out behind the garment, then the garment base.
+    ornWings() +
     `<path d="${body}" fill="url(#knitBody)" stroke="${T.outline}" stroke-width="2.4" stroke-linejoin="round"/>` +
     `<g clip-path="url(#garmentClip)">` +
     `<rect x="14" y="20" width="56" height="210" fill="rgba(0,0,0,.16)"/>` +
@@ -639,10 +873,14 @@ function drawSweater(session) {
     cuffs() +
     `</g>` +
     collar() +
+    // Ornaments under the data layer so stitches and lights stay readable.
+    ornScarf() + ornCanes() + ornBrooch() + ornGarland() + ornBells() +
     // Data layer: mark stitches, lights, pom-poms, score band.
     markStitches() + lights() +
     T.poms.map(([cx, cy, r, main, accent]) => pompom(cx, cy, r, main, accent)).join("") +
-    looseYarn() + bandCells;
+    looseYarn() + bandCells +
+    // Hat and star sit on top of the collar.
+    ornHat() + ornStar();
 
   /* Scenario switch flips the whole garment to the new model. */
   if (state.sweaterScenario && state.sweaterScenario !== scenario && !reducedMotion) {
@@ -1167,6 +1405,7 @@ $("sweaterCardBtn").addEventListener("click", downloadSweaterCard);
       if (chip.dataset.scenario === "custom") showPage("brief");
       else startScenario(chip.dataset.scenario);
     }));
+  renderOrnamentPicker();
   drawSweater(null);
   const proof = await api("/api/connectors");
   renderRoles(proof.data.roles, proof.data.workos_auth_url);

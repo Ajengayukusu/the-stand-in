@@ -392,6 +392,39 @@ main{position:relative; z-index:1; max-width:1320px; margin:0 auto; padding:var(
   animation:yarn-roll 1.45s var(--ease-out) both}
 @keyframes yarn-roll{from{transform:translate(-28px,-16px) rotate(-170deg); opacity:0}
   to{transform:none; opacity:1}}
+/* ornament picker: dress the sweater up */
+.ornament-box{margin-top:var(--s5); border-top:2px solid rgba(42,26,18,.55);
+  padding-top:var(--s3)}
+.ornament-title{font-family:var(--mono); font-size:.76rem; letter-spacing:.15em;
+  text-transform:uppercase; margin:0 0 var(--s3); color:var(--paper-dim)}
+.ornament-grid{display:grid; grid-template-columns:1fr 1fr; gap:var(--s2)}
+.ornament-chip{display:flex; align-items:center; gap:8px; min-height:40px;
+  padding:8px 12px; border-radius:999px; cursor:pointer; text-align:left;
+  font:inherit; font-size:.86rem; font-weight:600; color:var(--paper-ink);
+  border:1.5px solid rgba(42,26,18,.45); background:rgba(255,255,255,.38);
+  transition:background-color 160ms var(--ease-out), color 160ms var(--ease-out),
+    border-color 160ms var(--ease-out), transform 160ms var(--ease-out)}
+.ornament-chip:hover{transform:translateY(-1px); border-color:var(--amber-deep)}
+.ornament-chip .ornament-dot{width:9px; height:9px; border-radius:50%; flex:none;
+  border:1.5px solid rgba(42,26,18,.55); background:transparent}
+.ornament-chip.is-on{background:#2b1428; color:#f5ecdd; border-color:#f2b63c}
+.ornament-chip.is-on .ornament-dot{background:#ffd75e; border-color:#ffd75e;
+  box-shadow:0 0 7px rgba(255,215,94,.9)}
+.ornament-row{display:flex; align-items:center; gap:var(--s3); margin-top:var(--s3)}
+.ornament-row-label{font-family:var(--mono); font-size:.76rem; letter-spacing:.1em;
+  text-transform:uppercase; color:var(--paper-dim); width:52px; flex:none}
+.swatch-row{display:flex; gap:var(--s2)}
+.swatch{width:34px; height:34px; border-radius:50%; cursor:pointer; padding:3px;
+  border:2px solid rgba(42,26,18,.35); background:rgba(255,255,255,.4);
+  transition:border-color 160ms var(--ease-out), transform 160ms var(--ease-out)}
+.swatch span{display:block; width:100%; height:100%; border-radius:50%;
+  border:1px solid rgba(20,8,4,.3)}
+.swatch:hover{transform:translateY(-1px)}
+.swatch.is-on{border-color:#8a5a08; box-shadow:0 0 0 2px rgba(242,182,60,.55)}
+#sweater .ornament{transform-box:fill-box; transform-origin:center}
+#sweater .ornament-new{animation:ornament-pop 480ms var(--ease-out) both}
+@keyframes ornament-pop{0%{transform:scale(.3); opacity:0}
+  55%{transform:scale(1.18); opacity:1}100%{transform:scale(1); opacity:1}}
 .sweater-card-btn{margin-top:var(--s4); color:var(--paper-ink);
   border-color:rgba(42,26,18,.45); background:rgba(255,255,255,.38)}
 .sweater-card-btn:hover:not(:disabled){color:#8a5a08; border-color:var(--amber-deep)}

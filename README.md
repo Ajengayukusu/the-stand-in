@@ -43,7 +43,10 @@ https://the-stand-in-catza.sprites.app
   not a costume. Every scenario knits a completely different ugly
   sweater model: landlord in green with a reindeer, manager in a navy
   turtleneck with argyle, clinic in cream and teal, custom in plum with
-  a star, and its Christmas lights follow your score.
+  a star, and its Christmas lights follow your score. Dress it up to
+  taste: swap a Santa hat, scarf, garland, bells, candy canes, star,
+  snowflake brooch, and wings, plus scarf and light colours. Choices
+  persist and ride along in the downloadable sweater card.
 - **Letter and commitments.** Generated from the real transcript:
   your asks, the facts you used, dated commitments, and an honest
   correction if you floated a number below your floor.
