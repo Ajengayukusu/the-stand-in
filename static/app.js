@@ -698,19 +698,20 @@ function drawSweater(session) {
   function ornScarf() {
     if (!hasOrn("scarf")) return "";
     const [main, stripe] = SCARF_COLORS[state.ornaments.scarf];
-    // Wrap across the neck, one striped tail down the right shoulder.
+    // Wrap across the neck, one striped tail down the left shoulder,
+    // clear of the knitted name band and the brooch on the right.
     return orn("scarf",
       `<path d="M104 22 C130 38 190 38 216 22 L216 36 C190 52 130 52 104 36 Z" ` +
       `fill="${main}" stroke="rgba(20,8,4,.4)" stroke-width="1.8"/>` +
       `<path d="M114 31 C138 45 182 45 206 31" fill="none" stroke="${stripe}" ` +
       `stroke-width="4" stroke-linecap="round"/>` +
-      `<circle cx="222" cy="33" r="7.5" fill="${main}" ` +
+      `<circle cx="86" cy="33" r="7.5" fill="${main}" ` +
       `stroke="rgba(20,8,4,.4)" stroke-width="1.6"/>` +
-      `<path d="M224 36 L244 31 L252 94 L232 98 Z" fill="${main}" ` +
+      `<path d="M80 36 L62 31 L56 94 L74 98 Z" fill="${main}" ` +
       `stroke="rgba(20,8,4,.4)" stroke-width="1.8" stroke-linejoin="round"/>` +
-      `<path d="M227 54 L247 49 M229 70 L249 65 M231 86 L251 81" stroke="${stripe}" ` +
+      `<path d="M77 54 L59 49 M75 70 L57 65 M73 86 L55 81" stroke="${stripe}" ` +
       `stroke-width="5" stroke-linecap="round"/>` +
-      `<path d="M235 98 L234 106 M242 97 L242 105 M249 95 L250 103" ` +
+      `<path d="M71 98 L72 106 M65 97 L65 105 M58 95 L57 103" ` +
       `stroke="${stripe}" stroke-width="2.6" stroke-linecap="round"/>`);
   }
 
