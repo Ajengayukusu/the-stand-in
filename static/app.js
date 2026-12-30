@@ -55,80 +55,245 @@ function applyRole() {
     ? "Viewer is read-only. Switch role to rehearse." : "";
 }
 
-/* ---------- sweater status board ---------- */
+/* ---------- sweater status board: the ugly sweater, knitted from data ----------
+   Marker: ugly-sweater-max. A real ugly Christmas sweater: full yarn stitch
+   texture, pixel-knit reindeer, fair-isle bands, a draped strand of lights
+   that fills with score, pom-poms. Marks recolor band stitches in order. */
 function drawSweater(session) {
   const svg = $("sweater");
+  svg.setAttribute("viewBox", "0 0 320 238");
   const marks = [];
   if (session) {
     for (const t of session.turns) for (const m of t.marks || []) marks.push(m.kind);
   }
   const score = session ? session.score : 0;
+  const lastMark = marks.length ? marks[marks.length - 1] : "";
   const color = { boundary_kept: "#3ddc97", boundary_breached: "#ff5d47",
                   clear_ask: "#f2b63c", fact_used: "#f6eeda",
-                  next_step: "#7fd4ff", delay: "#8a6d5c", apology: "#c96f4a" };
-  // Stitch grid lives strictly inside the torso, clipped to the body.
-  const cols = 12, rows = 8, cw = 13.5, ch = 14.5, x0 = 79, y0 = 60;
-  const band = (r) => r === 1 || r === 6;               // fair-isle bands
-  const motif = (r, c) =>                                // centred diamond
-    (r === 3 && (c === 5 || c === 6)) || (r === 4 && (c === 4 || c === 7)) ||
-    (r === 5 && (c === 5 || c === 6));
-  let cells = "";
-  for (let r = 0; r < rows; r++) {
-    for (let c = 0; c < cols; c++) {
-      const i = r * cols + c;
-      let fill = (r + c) % 2 ? "#3a1f3e" : "#432647";    // quiet plum knit
-      let w = 3.1, op = .95;
-      if (band(r)) { fill = (c % 2) ? "#e8a83e" : "#c94f6d"; w = 3.4; }
-      if (motif(r, c)) { fill = "#f6eeda"; w = 3.6; }
-      if (r === 4 && (c === 5 || c === 6)) { fill = "#ff5d47"; w = 3.6; }
+                  next_step: "#7fd4ff", delay: "#c9a37e", apology: "#ff9d5c" };
+
+  /* Silhouette: long sleeves, crew neck, straight hem. Perfectly symmetric. */
+  const body = "M112 26 L74 34 L40 52 L24 152 L58 160 L70 112 L70 204 L250 204 " +
+               "L250 112 L262 160 L296 152 L280 52 L246 34 L208 26 " +
+               "C192 44 128 44 112 26 Z";
+  const torso = "M70 34 L250 34 L250 204 L70 204 Z";
+
+  /* Pixel-knit helper: one yarn pixel with a darker under-edge. */
+  const px = (x, y, s, fill) =>
+    `<rect x="${x}" y="${y}" width="${s}" height="${s}" rx="1.4" fill="${fill}" ` +
+    `stroke="rgba(20,8,4,.35)" stroke-width=".7"/>`;
+
+  /* Fair-isle band: clashing ground, snowflakes and diamonds alternating,
+     mirrored around the centre so the pattern is exact. */
+  function band(y, ground, flip) {
+    let out = `<rect x="70" y="${y}" width="180" height="24" fill="${ground}"/>` +
+      `<rect x="70" y="${y - 4}" width="180" height="3" fill="#f2b63c"/>` +
+      `<rect x="70" y="${y + 25}" width="180" height="3" fill="#ff8fb3"/>`;
+    for (let i = 0; i < 6; i++) {
+      const cx = 85 + i * 30, cy = y + 12;
+      if ((i + flip) % 2 === 0) {           // snowflake
+        out += `<g stroke="#f6eeda" stroke-width="2.6" stroke-linecap="round">` +
+          `<line x1="${cx - 7}" y1="${cy}" x2="${cx + 7}" y2="${cy}"/>` +
+          `<line x1="${cx}" y1="${cy - 7}" x2="${cx}" y2="${cy + 7}"/>` +
+          `<line x1="${cx - 5}" y1="${cy - 5}" x2="${cx + 5}" y2="${cy + 5}"/>` +
+          `<line x1="${cx + 5}" y1="${cy - 5}" x2="${cx - 5}" y2="${cy + 5}"/></g>` +
+          `<circle cx="${cx}" cy="${cy}" r="2.2" fill="#f2b63c"/>`;
+      } else {                              // pixel tree
+        out += px(cx - 3, cy - 9, 6, "#3ddc97") + px(cx - 6, cy - 3, 6, "#3ddc97") +
+               px(cx, cy - 3, 6, "#3ddc97") + px(cx - 9, cy + 3, 6, "#2bb673") +
+               px(cx - 3, cy + 3, 6, "#2bb673") + px(cx + 3, cy + 3, 6, "#2bb673") +
+               px(cx - 2.5, cy + 9, 5, "#8a5a33") +
+               `<circle cx="${cx}" cy="${cy - 11}" r="2.4" fill="#ffd75e"/>`;
+      }
+    }
+    return out;
+  }
+
+  /* Centrepiece: pixel-knit reindeer, antlers to scarf, mirror exact. */
+  function reindeer() {
+    const s = 7.3, cx = 160, top = 79;
+    const cell = (col, row, fill) => px(cx + col * s - s / 2, top + row * s, s, fill);
+    const both = (col, row, fill) => cell(col, row, fill) + cell(-col, row, fill);
+    let out = "";
+    // Antlers: main beam sweeping out and up, two tines each side.
+    const antler = [[8, 0], [7, 1], [6, 2], [5, 3], [4, 4], [6, 0], [6, 1],
+                    [4, 1], [4, 2], [4, 3], [8, 2]];
+    for (const [c, r] of antler) out += both(c, r, "#e8a83e");
+    // Ears with pink inners.
+    for (const c of [5, 6, 7]) out += both(c, 5, "#c98d54");
+    out += both(6, 5, "#ff8fb3");
+    // Head.
+    const headRows = { 4: 3, 5: 4, 6: 4, 7: 4, 8: 3, 9: 3, 10: 2 };
+    for (const [row, half] of Object.entries(headRows)) {
+      for (let c = -half; c <= half; c++) out += cell(c, Number(row), "#f0c98a");
+    }
+    out += both(2, 6, "#2a1608");           // eyes
+    out += both(4, 7, "#ff8fb3");           // cheeks
+    for (let c = -2; c <= 2; c++) out += cell(c, 9, "#f6eeda");   // muzzle
+    out += cell(-1, 9, "#ff3b30") + cell(0, 9, "#ff5d47") + cell(1, 9, "#ff3b30");
+    out += cell(0, 10, "#8a5a33");          // mouth stitch
+    // Scarf: coral and mint stripes, tails with fringe.
+    for (let c = -5; c <= 5; c++) out += cell(c, 11, c % 2 ? "#3ddc97" : "#ff5d47");
+    for (const c of [-5, -4]) out += cell(c, 12, "#ff5d47") + cell(c, 13, "#ff5d47");
+    for (const c of [4, 5]) out += cell(c, 12, "#3ddc97") + cell(c, 13, "#3ddc97");
+    for (const c of [-5, -4, 4, 5]) {
+      out += `<line x1="${cx + c * s}" y1="${top + 14 * s}" x2="${cx + c * s}" ` +
+             `y2="${top + 14 * s + 5}" stroke="#f6eeda" stroke-width="2" stroke-linecap="round"/>`;
+    }
+    return out;
+  }
+
+  /* Mark stitches: two rows of 12 chunky chevrons riding the fair-isle
+     bands. Each mark knits the next stitch in its colour. */
+  function markStitches() {
+    let out = "";
+    const rowsY = [57, 173], cols = 12, cw = 14.4, x0 = 73.6;
+    for (let i = 0; i < 24; i++) {
+      const r = Math.floor(i / cols), c = i % cols;
+      const x = x0 + c * cw, y = rowsY[r];
       const earned = i < marks.length;
-      if (earned) { fill = color[marks[i]] || "#f6eeda"; w = 4.3; op = 1; }
-      const x = x0 + c * cw, y = y0 + r * ch;
+      const fill = earned ? (color[marks[i]] || "#f6eeda") : "rgba(246,238,218,.34)";
       const fresh = earned && i >= state.prevMarks;
       const cls = fresh ? ' class="stitch stitch-new"' : ' class="stitch"';
-      const delay = fresh ? ` style="animation-delay:${Math.min(i - state.prevMarks, 10) * 55}ms"` : "";
+      const delay = fresh
+        ? ` style="animation-delay:${Math.min(i - state.prevMarks, 10) * 55}ms"` : "";
       if (earned) {
-        cells += `<path d="M${x + 1} ${y + ch - 1.6} L${x + cw / 2} ${y + 2.2} L${x + cw - 1} ${y + ch - 1.6}" ` +
-                 `fill="none" stroke="rgba(0,0,0,.5)" stroke-width="4.4" stroke-linecap="round" stroke-linejoin="round"/>`;
+        out += `<path d="M${x + 1} ${y + 12.6} L${x + cw / 2} ${y + 2.4} L${x + cw - 1} ${y + 12.6}" ` +
+               `fill="none" stroke="rgba(20,8,4,.55)" stroke-width="5.6" ` +
+               `stroke-linecap="round" stroke-linejoin="round"/>`;
       }
-      cells += `<path${cls}${delay} d="M${x + 1} ${y + ch - 3.4} L${x + cw / 2} ${y + .6} L${x + cw - 1} ${y + ch - 3.4}" ` +
-               `fill="none" stroke="${fill}" stroke-width="${w}" ` +
-               `stroke-linecap="round" stroke-linejoin="round" opacity="${op}"/>`;
+      out += `<path${cls}${delay} d="M${x + 1} ${y + 10.6} L${x + cw / 2} ${y + .6} ` +
+             `L${x + cw - 1} ${y + 10.6}" fill="none" stroke="${fill}" ` +
+             `stroke-width="${earned ? 4.6 : 3}" stroke-linecap="round" stroke-linejoin="round"/>`;
     }
+    return out;
   }
+
+  /* Draped Christmas lights: two sagging strands, bulbs light with score. */
+  function lights() {
+    const bulbColors = ["#ff5d47", "#ffd75e", "#3ddc97", "#ff8fb3", "#7fd4ff"];
+    const strands = [
+      { x1: 76, y1: 42, cx: 160, cy: 64, x2: 244, y2: 42 },
+      { x1: 76, y1: 156, cx: 160, cy: 178, x2: 244, y2: 156 },
+    ];
+    const per = 9, total = per * strands.length;
+    const lit = Math.round(score / 100 * total);
+    let out = "", n = 0;
+    for (const st of strands) {
+      out += `<path d="M${st.x1} ${st.y1} Q${st.cx} ${st.cy} ${st.x2} ${st.y2}" ` +
+             `fill="none" stroke="#123d24" stroke-width="2.2"/>`;
+      for (let i = 0; i < per; i++, n++) {
+        const t = (i + .5) / per, u = 1 - t;
+        const x = u * u * st.x1 + 2 * u * t * st.cx + t * t * st.x2;
+        const y = u * u * st.y1 + 2 * u * t * st.cy + t * t * st.y2;
+        const c = bulbColors[n % bulbColors.length];
+        const on = n < lit;
+        const flash = on && lastMark === "boundary_breached" && c === "#ff5d47";
+        const cls = flash ? "bulb bulb-flash" : (on ? "bulb bulb-on" : "bulb");
+        const delay = on && !reducedMotion ? ` style="animation-delay:${(n % 6) * 240}ms"` : "";
+        out += `<line x1="${x.toFixed(1)}" y1="${y.toFixed(1)}" x2="${x.toFixed(1)}" ` +
+               `y2="${(y + 4).toFixed(1)}" stroke="#123d24" stroke-width="2"/>`;
+        if (on) {
+          out += `<circle cx="${x.toFixed(1)}" cy="${(y + 9).toFixed(1)}" r="9" ` +
+                 `fill="${c}" opacity=".28"/>`;
+        }
+        out += `<circle class="${cls}"${delay} cx="${x.toFixed(1)}" cy="${(y + 9).toFixed(1)}" ` +
+               `r="4.6" fill="${on ? c : "#33523d"}" stroke="rgba(20,8,4,.4)" stroke-width=".8"/>` +
+               `<circle cx="${(x - 1.5).toFixed(1)}" cy="${(y + 7.4).toFixed(1)}" r="1.4" ` +
+               `fill="rgba(255,255,255,${on ? .85 : .25})"/>`;
+      }
+    }
+    return out;
+  }
+
+  /* Pom-pom: a tight cluster of yarn puffs. */
+  function pompom(cx, cy, r, main, accent) {
+    let out = `<circle cx="${cx}" cy="${cy + 1.6}" r="${r}" fill="rgba(20,8,4,.35)"/>`;
+    const puffs = [[0, 0, 1], [-.62, -.3, .62], [.62, -.3, .62], [-.55, .42, .6],
+                   [.55, .42, .6], [0, -.68, .6], [0, .66, .58]];
+    puffs.forEach(([dx, dy, k], i) => {
+      out += `<circle cx="${(cx + dx * r).toFixed(1)}" cy="${(cy + dy * r).toFixed(1)}" ` +
+             `r="${(r * k).toFixed(1)}" fill="${i % 2 ? accent : main}"/>`;
+    });
+    return out;
+  }
+
+  /* Ribbing: even vertical ribs inside a clipped band. */
+  function ribs(x1, x2, y1, y2, step, stroke) {
+    let out = "";
+    for (let x = x1; x <= x2; x += step) {
+      out += `<line x1="${x}" y1="${y1}" x2="${x}" y2="${y2}" stroke="${stroke}" ` +
+             `stroke-width="2.8" stroke-linecap="round"/>`;
+    }
+    return out;
+  }
+
   // Score band under the hem, one segment per step of score.
+  const cols = 12, cw = 14.4, x0 = 73.6;
   const filled = Math.round(score / 100 * cols);
   let bandCells = "";
   for (let c = 0; c < cols; c++) {
-    bandCells += `<rect x="${x0 + c * cw + 1}" y="205" width="${cw - 3}" height="9" rx="2.5" ` +
-            `fill="${c < filled ? "#f2b63c" : "#3a1f3d"}"/>`;
+    bandCells += `<rect x="${x0 + c * cw + 1}" y="216" width="${cw - 3}" height="10" rx="3" ` +
+      `fill="${c < filled ? "#f2b63c" : "#2c1730"}" stroke="rgba(20,8,4,.35)" stroke-width=".7"/>`;
   }
-  // Hem ribbing, even vertical ribs across the torso only.
-  let ribs = "";
-  for (let x = 84; x <= 238; x += 9) {
-    ribs += `<line x1="${x}" y1="180" x2="${x}" y2="194" stroke="#55305a" stroke-width="2.6" stroke-linecap="round"/>`;
-  }
-  const body = "M108 24 L66 36 L34 104 L70 118 L70 196 L250 196 L250 118 L286 104 L254 36 L212 24 " +
-               "C196 42 124 42 108 24 Z";
+
   svg.innerHTML =
-    `<defs><linearGradient id="knitBody" x1="0" y1="0" x2="0" y2="1">` +
-    `<stop offset="0" stop-color="#2c1730"/><stop offset="1" stop-color="#1a0b1d"/></linearGradient>` +
+    `<defs>` +
+    `<linearGradient id="knitBody" x1="0" y1="0" x2="0" y2="1">` +
+    `<stop offset="0" stop-color="#1d6b3c"/><stop offset=".55" stop-color="#14532d"/>` +
+    `<stop offset="1" stop-color="#0d3d20"/></linearGradient>` +
     `<radialGradient id="knitLight" cx=".5" cy="0" r=".95">` +
-    `<stop offset="0" stop-color="rgba(242,182,60,.16)"/><stop offset="1" stop-color="rgba(242,182,60,0)"/>` +
+    `<stop offset="0" stop-color="rgba(255,215,94,.20)"/><stop offset="1" stop-color="rgba(255,215,94,0)"/>` +
     `</radialGradient>` +
-    `<clipPath id="torsoClip"><rect x="70" y="24" width="180" height="172"/></clipPath></defs>` +
-    `<path d="${body}" fill="url(#knitBody)" stroke="#6b4066" stroke-width="2" stroke-linejoin="round"/>` +
+    // Yarn stitch texture: shadow V under a lit V, tiled over the whole garment.
+    `<pattern id="yarnV" width="11" height="9.5" patternUnits="userSpaceOnUse">` +
+    `<path d="M1 8.6 L5.5 3.4 L10 8.6" fill="none" stroke="rgba(0,0,0,.34)" ` +
+    `stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>` +
+    `<path d="M1 7.2 L5.5 2 L10 7.2" fill="none" stroke="rgba(255,255,255,.20)" ` +
+    `stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/></pattern>` +
+    `<clipPath id="garmentClip"><path d="${body}"/></clipPath>` +
+    `<clipPath id="torsoClip"><path d="${torso}"/></clipPath></defs>` +
+
+    // Garment base and sleeve shading.
+    `<path d="${body}" fill="url(#knitBody)" stroke="#082a15" stroke-width="2.4" stroke-linejoin="round"/>` +
+    `<g clip-path="url(#garmentClip)">` +
+    `<rect x="24" y="26" width="46" height="178" fill="rgba(0,0,0,.20)"/>` +
+    `<rect x="250" y="26" width="46" height="178" fill="rgba(0,0,0,.20)"/>` +
+    // Sleeve fair-isle stripes, mirrored, riding the arm angle.
+    `<g stroke-linecap="round" fill="none">` +
+    `<path d="M34 104 L66 112" stroke="#c1272d" stroke-width="9"/>` +
+    `<path d="M286 104 L254 112" stroke="#c1272d" stroke-width="9"/>` +
+    `<path d="M31 118 L63 126" stroke="#f2b63c" stroke-width="4"/>` +
+    `<path d="M289 118 L257 126" stroke="#f2b63c" stroke-width="4"/>` +
+    `<path d="M37 92 L69 100" stroke="#ff8fb3" stroke-width="4"/>` +
+    `<path d="M283 92 L251 100" stroke="#ff8fb3" stroke-width="4"/></g>` +
+    // Torso bands, reindeer, then yarn texture over everything.
+    `<g clip-path="url(#torsoClip)">` +
+    band(50, "#c1272d", 0) + band(166, "#7a1f4d", 1) + reindeer() +
+    `</g>` +
+    `<path d="${body}" fill="url(#yarnV)"/>` +
     `<path d="${body}" fill="url(#knitLight)"/>` +
-    // sleeve cuff stripes, mirrored
-    `<path d="M44 92 L76 104" stroke="#c94f6d" stroke-width="5" stroke-linecap="round"/>` +
-    `<path d="M276 92 L244 104" stroke="#c94f6d" stroke-width="5" stroke-linecap="round"/>` +
-    `<path d="M40 101 L72 113" stroke="#e8a83e" stroke-width="5" stroke-linecap="round"/>` +
-    `<path d="M280 101 L248 113" stroke="#e8a83e" stroke-width="5" stroke-linecap="round"/>` +
-    `<g clip-path="url(#torsoClip)">${cells}` +
-    `<rect x="70" y="177" width="180" height="19" fill="#241026"/>${ribs}</g>` +
-    // ribbed collar, two clean arcs
-    `<path d="M108 24 C124 42 196 42 212 24" fill="none" stroke="#6b4066" stroke-width="5" stroke-linecap="round"/>` +
-    `<path d="M114 31 C128 45 192 45 206 31" fill="none" stroke="#e8a83e" stroke-width="2.6" stroke-linecap="round"/>` +
+    // Hem ribbing over the bottom band edge.
+    `<rect x="70" y="188" width="180" height="16" fill="#0d3d20"/>` +
+    ribs(76, 246, 190, 202, 8.5, "#1d6b3c") +
+    // Cuffs: ribbed ends on both sleeves.
+    `<path d="M24 140 L58 148 L58 160 L24 152 Z" fill="#c1272d"/>` +
+    `<path d="M296 140 L262 148 L262 160 L296 152 Z" fill="#c1272d"/>` +
+    `</g>` +
+    // Collar: thick ribbed crew neck in coral with gold trim.
+    `<path d="M112 26 C128 44 192 44 208 26" fill="none" stroke="#c1272d" ` +
+    `stroke-width="11" stroke-linecap="round"/>` +
+    `<path d="M112 26 C128 44 192 44 208 26" fill="none" stroke="rgba(0,0,0,.28)" ` +
+    `stroke-width="11" stroke-linecap="round" stroke-dasharray="2.6 5.2"/>` +
+    `<path d="M118 35 C132 50 188 50 202 35" fill="none" stroke="#f2b63c" ` +
+    `stroke-width="3" stroke-linecap="round"/>` +
+    // Data layer: mark stitches, lights, pom-poms, score band.
+    markStitches() + lights() +
+    pompom(160, 52, 8, "#f6eeda", "#ff8fb3") +
+    pompom(76, 204, 7.5, "#ff5d47", "#f6eeda") +
+    pompom(244, 204, 7.5, "#ff5d47", "#f6eeda") +
+    pompom(38, 158, 6.5, "#ffd75e", "#ff8fb3") +
+    pompom(282, 158, 6.5, "#ffd75e", "#ff8fb3") +
     bandCells;
   state.prevMarks = marks.length;
 }

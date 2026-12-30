@@ -339,7 +339,17 @@ main{position:relative; z-index:1; max-width:1320px; margin:0 auto; padding:var(
   border-radius:50%; background:radial-gradient(ellipse, rgba(20,7,16,.5), transparent 70%);
   filter:blur(4px); transform:translateZ(-40px)}
 #sweater{width:100%; height:auto; display:block; transform:translateZ(34px);
-  filter:drop-shadow(0 10px 14px rgba(0,0,0,.5))}
+  filter:drop-shadow(0 10px 14px rgba(0,0,0,.5));
+  animation:sweater-sway 6.5s ease-in-out infinite alternate; transform-origin:50% 8%}
+@keyframes sweater-sway{from{transform:translateZ(34px) rotateZ(-.55deg)}
+  to{transform:translateZ(34px) rotateZ(.55deg)}}
+#sweater .bulb{transform-box:fill-box; transform-origin:center}
+#sweater .bulb-on{animation:bulb-twinkle 1.9s ease-in-out infinite alternate}
+@keyframes bulb-twinkle{from{opacity:.72; transform:scale(.92)}
+  to{opacity:1; transform:scale(1.14)}}
+#sweater .bulb-flash{animation:bulb-flash 420ms ease-in-out infinite alternate}
+@keyframes bulb-flash{from{opacity:.45; transform:scale(.9)}
+  to{opacity:1; transform:scale(1.3)}}
 .sweater-sheen{position:absolute; inset:0; border-radius:var(--r-sm); pointer-events:none;
   transform:translateZ(46px); opacity:.85; mix-blend-mode:screen;
   background:linear-gradient(112deg, transparent 32%,
