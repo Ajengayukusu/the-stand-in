@@ -343,6 +343,11 @@ main{position:relative; z-index:1; max-width:1320px; margin:0 auto; padding:var(
   animation:sweater-sway 6.5s ease-in-out infinite alternate; transform-origin:50% 8%}
 @keyframes sweater-sway{from{transform:translateZ(34px) rotateZ(-.55deg)}
   to{transform:translateZ(34px) rotateZ(.55deg)}}
+/* Scenario switch: the whole garment flips to the new model. */
+#sweater.sweater-flip{animation:sweater-flip 680ms var(--ease-out) both}
+@keyframes sweater-flip{0%{transform:translateZ(34px) rotateY(88deg) scale(.94); opacity:.25}
+  55%{transform:translateZ(34px) rotateY(-14deg) scale(1.03); opacity:1}
+  100%{transform:translateZ(34px) rotateY(0) scale(1); opacity:1}}
 #sweater .bulb{transform-box:fill-box; transform-origin:center}
 #sweater .bulb-on{animation:bulb-twinkle 1.9s ease-in-out infinite alternate}
 @keyframes bulb-twinkle{from{opacity:.72; transform:scale(.92)}

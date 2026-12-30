@@ -75,7 +75,7 @@ def main():
             page.wait_for_timeout(700)
             glide(page, box["x"] + box["width"] * .75, box["y"] + box["height"] * .55)
             page.wait_for_timeout(900)
-        # Scenario motifs switch on the sweater
+        # Whole sweater model flips per scenario
         page.click('.chip[data-scenario="manager"]')
         page.wait_for_timeout(1500)
         page.click('.chip[data-scenario="clinic"]')

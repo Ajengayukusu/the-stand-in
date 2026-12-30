@@ -3,7 +3,7 @@ const $ = (id) => document.getElementById(id);
 const state = {
   role: "guest", session: null, scenarios: [], recorder: null, chunks: [],
   prevMarks: 0, lastLine: "", shownScore: 0,
-  reaction: "", reactionFromScore: 0, yarnLoose: false,
+  reaction: "", reactionFromScore: 0, yarnLoose: false, sweaterScenario: null,
 };
 const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
@@ -56,15 +56,21 @@ function applyRole() {
     ? "Viewer is read-only. Switch role to rehearse." : "";
 }
 
-/* ---------- sweater status board: the ugly sweater, knitted from data ----------
-   Marker: ugly-sweater-max ugly-sweater-max-2. A real ugly Christmas
-   sweater: full yarn stitch texture, pixel-knit reindeer flanked by the
-   scenario motif, THE STAND-IN knitted across the chest, fair-isle bands,
-   lights that fill with score and react live, pom-poms, and a loose yarn
-   thread when the boundary breaks. Marks recolor band stitches in order. */
+/* ---------- sweater status board: a different ugly sweater per scenario ----------
+   Marker: ugly-sweater-max ugly-sweater-max-2 ugly-sweater-models.
+   Every scenario switch changes the WHOLE garment: body colour, collar,
+   sleeve silhouette, band pattern, centrepiece, light colours, pom-pom
+   placement. Landlord is a green reindeer crew neck, manager a navy
+   turtleneck with argyle and a briefcase clock, clinic a cream and teal
+   three-quarter sleeve with a medical cross and heartbeat, custom a plum
+   bell sleeve with a star. All share full yarn stitch texture, THE STAND-IN
+   knitted across the chest, lights that fill with score and react live,
+   pom-poms, and a loose yarn thread when the boundary breaks. Marks
+   recolor band stitches in order. */
 function drawSweater(session) {
   const svg = $("sweater");
   svg.setAttribute("viewBox", "0 0 320 264");
+  const scenario = session ? session.scenario : "landlord";
   const marks = [];
   if (session) {
     for (const t of session.turns) for (const m of t.marks || []) marks.push(m.kind);
@@ -75,10 +81,88 @@ function drawSweater(session) {
                   clear_ask: "#f2b63c", fact_used: "#f6eeda",
                   next_step: "#7fd4ff", delay: "#c9a37e", apology: "#ff9d5c" };
 
-  /* Silhouette: long sleeves, crew neck, straight hem. Perfectly symmetric. */
-  const body = "M112 26 L74 34 L40 52 L24 178 L58 186 L70 128 L70 230 L250 230 " +
-               "L250 128 L262 186 L296 178 L280 52 L246 34 L208 26 " +
-               "C192 44 128 44 112 26 Z";
+  /* One complete garment design per scenario. Nothing but the data layer
+     (mark stitches, score band) is shared between models. */
+  const THEMES = {
+    landlord: {
+      body: ["#1d6b3c", "#14532d", "#0d3d20"], outline: "#082a15",
+      collar: "crew", collarMain: "#c1272d", collarTrim: "#f2b63c",
+      nameGround: "#7a1f4d", nameTrim: ["#f2b63c", "#3ddc97"],
+      namePalette: ["#f6eeda", "#ffd75e", "#ff8fb3", "#3ddc97", "#7fd4ff"],
+      bandStyle: "fairisle", bandGround: "#c1272d", bandTrim: ["#f2b63c", "#ff8fb3"],
+      sleeveStripes: ["#ff8fb3", "#c1272d", "#f2b63c"],
+      cuff: "#c1272d", hem: "#0d3d20", hemRib: "#1d6b3c",
+      wire: "#123d24", offBulb: "#33523d",
+      bulbs: ["#ff5d47", "#ffd75e", "#3ddc97", "#ff8fb3", "#7fd4ff"],
+      scoreFill: "#f2b63c", scoreEmpty: "#2c1730", centre: "reindeer",
+      poms: [[160, 38, 7, "#f6eeda", "#ff8fb3"], [76, 230, 7.5, "#ff5d47", "#f6eeda"],
+             [244, 230, 7.5, "#ff5d47", "#f6eeda"], [38, 184, 6.5, "#ffd75e", "#ff8fb3"],
+             [282, 184, 6.5, "#ffd75e", "#ff8fb3"]],
+    },
+    manager: {
+      body: ["#2b3a7d", "#1d2a5e", "#131c42"], outline: "#0a1030",
+      collar: "turtle", collarMain: "#7a1f2d", collarTrim: "#f2b63c",
+      nameGround: "#7a1f2d", nameTrim: ["#f2b63c", "#f6eeda"],
+      namePalette: ["#ffd75e", "#f6eeda", "#ffd75e", "#f6eeda", "#ffd75e"],
+      bandStyle: "argyle", bandGround: "#7a1f2d", bandTrim: ["#f2b63c", "#f6eeda"],
+      sleeveStripes: ["#f2b63c", "#7a1f2d", "#f6eeda"],
+      cuff: "#7a1f2d", hem: "#131c42", hemRib: "#2b3a7d",
+      wire: "#0a1030", offBulb: "#2c3a6e",
+      bulbs: ["#ffd75e", "#f6eeda", "#ff5d47", "#ffd75e", "#f6eeda"],
+      scoreFill: "#ffd75e", scoreEmpty: "#101736", centre: "briefcase",
+      poms: [[84, 232, 7, "#ffd75e", "#7a1f2d"], [236, 232, 7, "#ffd75e", "#7a1f2d"],
+             [160, 234, 6.5, "#f6eeda", "#ffd75e"]],
+    },
+    clinic: {
+      body: ["#f7efdc", "#f1e4c8", "#e6d3ac"], outline: "#9a7c4f",
+      collar: "crew", collarMain: "#0e7c86", collarTrim: "#ff5d47",
+      nameGround: "#0e7c86", nameTrim: ["#ff5d47", "#ffd75e"],
+      namePalette: ["#ffffff", "#ffd75e", "#ffffff", "#ffb3ab", "#ffffff"],
+      bandStyle: "snow", bandGround: "#0e7c86", bandTrim: ["#ffd75e", "#ff8fb3"],
+      sleeveStripes: ["#ff5d47", "#0e7c86", "#ffd75e"],
+      cuff: "#0e7c86", hem: "#e6d3ac", hemRib: "#0e7c86",
+      wire: "#0b5560", offBulb: "#b9a67f",
+      bulbs: ["#ff5d47", "#ffffff", "#14b8c4", "#ff8fb3", "#ffd75e"],
+      scoreFill: "#0e7c86", scoreEmpty: "#d8c49a", centre: "clinic",
+      poms: [[92, 232, 6.5, "#ff5d47", "#ffffff"], [126, 234, 6.5, "#14b8c4", "#ffffff"],
+             [160, 235, 6.5, "#ffd75e", "#ff8fb3"], [194, 234, 6.5, "#14b8c4", "#ffffff"],
+             [228, 232, 6.5, "#ff5d47", "#ffffff"]],
+    },
+    custom: {
+      body: ["#6d2a7d", "#52205f", "#3a1545"], outline: "#240a2e",
+      collar: "mock", collarMain: "#f2b63c", collarTrim: "#ff8fb3",
+      nameGround: "#2c0f38", nameTrim: ["#ff8fb3", "#ffd75e"],
+      namePalette: ["#ffd75e", "#ff8fb3", "#7fd4ff", "#3ddc97", "#ffd75e"],
+      bandStyle: "zigzag", bandGround: "#2c0f38", bandTrim: ["#ffd75e", "#3ddc97"],
+      sleeveStripes: ["#ffd75e", "#ff8fb3", "#3ddc97"],
+      cuff: "#f2b63c", hem: "#3a1545", hemRib: "#6d2a7d",
+      wire: "#240a2e", offBulb: "#4a2560",
+      bulbs: ["#ffd75e", "#ff8fb3", "#7fd4ff", "#3ddc97", "#ffd75e"],
+      scoreFill: "#ff8fb3", scoreEmpty: "#2c1730", centre: "star",
+      poms: [[124, 34, 6, "#ffd75e", "#ff8fb3"], [160, 30, 7, "#ff8fb3", "#ffd75e"],
+             [196, 34, 6, "#7fd4ff", "#ffd75e"], [76, 230, 7, "#ffd75e", "#ff8fb3"],
+             [244, 230, 7, "#ffd75e", "#ff8fb3"]],
+    },
+  };
+  const T = THEMES[scenario] || THEMES.custom;
+
+  /* Silhouette per model: long crew, squared turtleneck, three-quarter
+     sleeve, bell sleeve. Every path mirror exact around x=160. */
+  const BODIES = {
+    landlord: "M112 26 L74 34 L40 52 L24 178 L58 186 L70 128 L70 230 L250 230 " +
+              "L250 128 L262 186 L296 178 L280 52 L246 34 L208 26 " +
+              "C192 44 128 44 112 26 Z",
+    manager: "M110 24 L70 30 L38 48 L24 178 L58 186 L70 128 L70 230 L250 230 " +
+             "L250 128 L262 186 L296 178 L282 48 L250 30 L210 24 " +
+             "C194 38 126 38 110 24 Z",
+    clinic: "M112 26 L74 34 L42 52 L32 148 L64 154 L70 124 L70 230 L250 230 " +
+            "L250 124 L256 154 L288 148 L278 52 L246 34 L208 26 " +
+            "C192 44 128 44 112 26 Z",
+    custom: "M112 26 L74 34 L42 52 L16 184 L60 192 L70 128 L70 230 L250 230 " +
+            "L250 128 L260 192 L304 184 L278 52 L246 34 L208 26 " +
+            "C192 44 128 44 112 26 Z",
+  };
+  const body = BODIES[scenario] || BODIES.custom;
   const torso = "M70 34 L250 34 L250 230 L70 230 Z";
 
   /* Pixel-knit helper: one yarn pixel with a darker under-edge. */
@@ -86,56 +170,86 @@ function drawSweater(session) {
     `<rect x="${x}" y="${y}" width="${s}" height="${s}" rx="1.4" fill="${fill}" ` +
     `stroke="rgba(20,8,4,.35)" stroke-width=".7"/>`;
 
-  /* Fair-isle band: clashing ground, snowflakes and diamonds alternating,
-     mirrored around the centre so the pattern is exact. */
-  function band(y, ground, flip) {
-    let out = `<rect x="70" y="${y}" width="180" height="24" fill="${ground}"/>` +
-      `<rect x="70" y="${y - 4}" width="180" height="3" fill="#f2b63c"/>` +
-      `<rect x="70" y="${y + 25}" width="180" height="3" fill="#ff8fb3"/>`;
-    for (let i = 0; i < 6; i++) {
-      const cx = 85 + i * 30, cy = y + 12;
-      if ((i + flip) % 2 === 0) {           // snowflake
-        out += `<g stroke="#f6eeda" stroke-width="2.6" stroke-linecap="round">` +
-          `<line x1="${cx - 7}" y1="${cy}" x2="${cx + 7}" y2="${cy}"/>` +
-          `<line x1="${cx}" y1="${cy - 7}" x2="${cx}" y2="${cy + 7}"/>` +
-          `<line x1="${cx - 5}" y1="${cy - 5}" x2="${cx + 5}" y2="${cy + 5}"/>` +
-          `<line x1="${cx + 5}" y1="${cy - 5}" x2="${cx - 5}" y2="${cy + 5}"/></g>` +
-          `<circle cx="${cx}" cy="${cy}" r="2.2" fill="#f2b63c"/>`;
-      } else {                              // pixel tree
-        out += px(cx - 3, cy - 9, 6, "#3ddc97") + px(cx - 6, cy - 3, 6, "#3ddc97") +
-               px(cx, cy - 3, 6, "#3ddc97") + px(cx - 9, cy + 3, 6, "#2bb673") +
-               px(cx - 3, cy + 3, 6, "#2bb673") + px(cx + 3, cy + 3, 6, "#2bb673") +
-               px(cx - 2.5, cy + 9, 5, "#8a5a33") +
-               `<circle cx="${cx}" cy="${cy - 11}" r="2.4" fill="#ffd75e"/>`;
+  function snowflake(cx, cy, r, ink, dot) {
+    const d = r * .72;
+    return `<g stroke="${ink}" stroke-width="2.6" stroke-linecap="round">` +
+      `<line x1="${cx - r}" y1="${cy}" x2="${cx + r}" y2="${cy}"/>` +
+      `<line x1="${cx}" y1="${cy - r}" x2="${cx}" y2="${cy + r}"/>` +
+      `<line x1="${cx - d}" y1="${cy - d}" x2="${cx + d}" y2="${cy + d}"/>` +
+      `<line x1="${cx + d}" y1="${cy - d}" x2="${cx - d}" y2="${cy + d}"/></g>` +
+      `<circle cx="${cx}" cy="${cy}" r="2.2" fill="${dot}"/>`;
+  }
+  function pixelTree(cx, cy) {
+    return px(cx - 3, cy - 9, 6, "#3ddc97") + px(cx - 6, cy - 3, 6, "#3ddc97") +
+           px(cx, cy - 3, 6, "#3ddc97") + px(cx - 9, cy + 3, 6, "#2bb673") +
+           px(cx - 3, cy + 3, 6, "#2bb673") + px(cx + 3, cy + 3, 6, "#2bb673") +
+           px(cx - 2.5, cy + 9, 5, "#8a5a33") +
+           `<circle cx="${cx}" cy="${cy - 11}" r="2.4" fill="#ffd75e"/>`;
+  }
+
+  /* Chest bands, a different knit pattern for every model. */
+  function band(y, flip) {
+    let out = `<rect x="70" y="${y}" width="180" height="24" fill="${T.bandGround}"/>` +
+      `<rect x="70" y="${y - 4}" width="180" height="3" fill="${T.bandTrim[0]}"/>` +
+      `<rect x="70" y="${y + 25}" width="180" height="3" fill="${T.bandTrim[1]}"/>`;
+    if (T.bandStyle === "argyle") {
+      const fills = ["#2b3a7d", "#f2b63c", "#f6eeda"];
+      for (let i = 0; i < 6; i++) {
+        const cx = 85 + i * 30, cy = y + 12;
+        out += `<path d="M${cx} ${cy - 11} L${cx + 13} ${cy} L${cx} ${cy + 11} L${cx - 13} ${cy} Z" ` +
+               `fill="${fills[(i + flip) % 3]}" stroke="rgba(20,8,4,.4)" stroke-width="1"/>` +
+               `<path d="M${cx - 13} ${cy - 11} L${cx + 13} ${cy + 11} M${cx + 13} ${cy - 11} ` +
+               `L${cx - 13} ${cy + 11}" stroke="#f6eeda" stroke-width="1.6" ` +
+               `stroke-dasharray="3.4 3" fill="none"/>`;
+      }
+    } else if (T.bandStyle === "zigzag") {
+      const rows = [["#ffd75e", 5], ["#ff8fb3", 12], ["#3ddc97", 19]];
+      for (const [ink, dy] of rows) {
+        let d = `M70 ${y + dy + 3}`;
+        for (let i = 0; i < 12; i++) {
+          d += ` L${77.5 + i * 15} ${y + dy - 3} L${85 + i * 15} ${y + dy + 3}`;
+        }
+        out += `<path d="${d}" fill="none" stroke="${ink}" stroke-width="3.2" ` +
+               `stroke-linejoin="round" stroke-linecap="round"/>`;
+      }
+      for (let i = 0; i < 6; i++) {
+        out += `<circle cx="${85 + i * 30}" cy="${y + 12}" r="2.4" fill="#ffffff"/>`;
+      }
+    } else if (T.bandStyle === "snow") {
+      for (let i = 0; i < 6; i++) {
+        const cx = 85 + i * 30, cy = y + 12;
+        out += snowflake(cx, cy, 8, "#ffffff", (i + flip) % 2 ? "#ff5d47" : "#ffd75e");
+      }
+    } else {
+      for (let i = 0; i < 6; i++) {
+        const cx = 85 + i * 30, cy = y + 12;
+        out += (i + flip) % 2 === 0
+          ? snowflake(cx, cy, 7, "#f6eeda", "#f2b63c") : pixelTree(cx, cy);
       }
     }
     return out;
   }
 
-  /* Centrepiece: pixel-knit reindeer, antlers to scarf, mirror exact. */
+  /* Centrepieces, one per model, each mirror exact. */
   function reindeer() {
     const s = 6.7, cx = 160, top = 100;
     const cell = (col, row, fill) => px(cx + col * s - s / 2, top + row * s, s, fill);
     const both = (col, row, fill) => cell(col, row, fill) + cell(-col, row, fill);
     let out = "";
-    // Antlers: main beam sweeping out and up, two tines each side.
     const antler = [[8, 0], [7, 1], [6, 2], [5, 3], [4, 4], [6, 0], [6, 1],
                     [4, 1], [4, 2], [4, 3], [8, 2]];
     for (const [c, r] of antler) out += both(c, r, "#e8a83e");
-    // Ears with pink inners.
     for (const c of [5, 6, 7]) out += both(c, 5, "#c98d54");
     out += both(6, 5, "#ff8fb3");
-    // Head.
     const headRows = { 4: 3, 5: 4, 6: 4, 7: 4, 8: 3, 9: 3, 10: 2 };
     for (const [row, half] of Object.entries(headRows)) {
       for (let c = -half; c <= half; c++) out += cell(c, Number(row), "#f0c98a");
     }
-    out += both(2, 6, "#2a1608");           // eyes
-    out += both(4, 7, "#ff8fb3");           // cheeks
-    for (let c = -2; c <= 2; c++) out += cell(c, 9, "#f6eeda");   // muzzle
+    out += both(2, 6, "#2a1608");
+    out += both(4, 7, "#ff8fb3");
+    for (let c = -2; c <= 2; c++) out += cell(c, 9, "#f6eeda");
     out += cell(-1, 9, "#ff3b30") + cell(0, 9, "#ff5d47") + cell(1, 9, "#ff3b30");
-    out += cell(0, 10, "#8a5a33");          // mouth stitch
-    // Scarf: coral and mint stripes, tails with fringe.
+    out += cell(0, 10, "#8a5a33");
     for (let c = -5; c <= 5; c++) out += cell(c, 11, c % 2 ? "#3ddc97" : "#ff5d47");
     for (const c of [-5, -4]) out += cell(c, 12, "#ff5d47") + cell(c, 13, "#ff5d47");
     for (const c of [4, 5]) out += cell(c, 12, "#3ddc97") + cell(c, 13, "#3ddc97");
@@ -143,11 +257,135 @@ function drawSweater(session) {
       out += `<line x1="${cx + c * s}" y1="${top + 14 * s}" x2="${cx + c * s}" ` +
              `y2="${top + 14 * s + 5}" stroke="#f6eeda" stroke-width="2" stroke-linecap="round"/>`;
     }
+    // House and key flanking the reindeer, mirrored pair.
+    const grids = {
+      house: { rows: ["..RRR..", ".RRRRR.", "RRRRRRR", ".WBDBW.", ".WBDBW.", ".WWWWW."],
+               ink: { R: "#ff5d47", W: "#f6eeda", B: "#7fd4ff", D: "#8a5a33" } },
+      key: { rows: [".GGG...", "G...G..", "G.G.G..", ".GGG...", "...G...", "...GG..", "...G.G."],
+             ink: { G: "#ffd75e" } },
+    };
+    const ms = 4.4;
+    function motif(name, mcx, flip) {
+      const g = grids[name];
+      let m = "";
+      g.rows.forEach((row, r) => {
+        [...row].forEach((ch, c) => {
+          if (ch === ".") return;
+          const col = flip ? row.length - 1 - c : c;
+          m += px(mcx + (col - 3) * ms - ms / 2, 114 + r * ms, ms, g.ink[ch]);
+        });
+      });
+      return m;
+    }
+    return out + motif("house", 89, false) + motif("key", 231, true);
+  }
+
+  function briefcaseClock() {
+    let out = "";
+    // Clock above the briefcase: cream face, gold rim, hands near five.
+    out += `<circle cx="160" cy="116" r="21" fill="#f6eeda" stroke="#f2b63c" stroke-width="5"/>` +
+      `<circle cx="160" cy="116" r="21" fill="none" stroke="rgba(20,8,4,.35)" stroke-width="1.4"/>`;
+    for (let i = 0; i < 12; i++) {
+      const a = i * Math.PI / 6;
+      out += `<circle cx="${(160 + 16.5 * Math.sin(a)).toFixed(1)}" ` +
+             `cy="${(116 - 16.5 * Math.cos(a)).toFixed(1)}" r="${i % 3 ? 1.3 : 2}" fill="#7a1f2d"/>`;
+    }
+    out += `<line x1="160" y1="116" x2="160" y2="103" stroke="#1d2a5e" stroke-width="3.4" stroke-linecap="round"/>` +
+      `<line x1="160" y1="116" x2="171" y2="122" stroke="#c1272d" stroke-width="3.4" stroke-linecap="round"/>` +
+      `<circle cx="160" cy="116" r="3" fill="#f2b63c"/>`;
+    // Holly sprigs mirrored beside the clock.
+    for (const dir of [-1, 1]) {
+      const hx = 160 + dir * 44;
+      out += `<ellipse cx="${hx}" cy="108" rx="11" ry="5" fill="#2bb673" ` +
+             `transform="rotate(${dir * -32} ${hx} 108)"/>` +
+             `<ellipse cx="${hx}" cy="122" rx="11" ry="5" fill="#1d6b3c" ` +
+             `transform="rotate(${dir * 32} ${hx} 122)"/>` +
+             `<circle cx="${hx - dir * 4}" cy="115" r="4" fill="#ff3b30"/>` +
+             `<circle cx="${hx + dir * 4}" cy="119" r="3.4" fill="#ff5d47"/>`;
+    }
+    // Briefcase: brown body, straps, gold clasps, handle under the clock.
+    out += `<path d="M138 146 L138 138 C138 132 182 132 182 138 L182 146" fill="none" ` +
+           `stroke="#5a3418" stroke-width="6" stroke-linecap="round"/>` +
+           `<rect x="106" y="144" width="108" height="48" rx="8" fill="#a86a2e" ` +
+           `stroke="#5a3418" stroke-width="2.6"/>` +
+           `<path d="M106 152 L214 152 L214 166 C186 176 134 176 106 166 Z" fill="#c07f3a" ` +
+           `stroke="#5a3418" stroke-width="2.2"/>` +
+           `<rect x="122" y="144" width="9" height="48" fill="#5a3418"/>` +
+           `<rect x="189" y="144" width="9" height="48" fill="#5a3418"/>` +
+           `<rect x="119" y="164" width="15" height="11" rx="2.5" fill="#ffd75e" stroke="#5a3418" stroke-width="1.8"/>` +
+           `<rect x="186" y="164" width="15" height="11" rx="2.5" fill="#ffd75e" stroke="#5a3418" stroke-width="1.8"/>` +
+           `<rect x="150" y="166" width="20" height="13" rx="3" fill="#ffd75e" stroke="#5a3418" stroke-width="2"/>` +
+           `<circle cx="160" cy="172.5" r="3.2" fill="#7a1f2d"/>`;
+    // Pixel snow dots in the navy field, mirrored.
+    for (const [dx, dy] of [[52, 108], [64, 132], [48, 162], [66, 184]]) {
+      out += `<circle cx="${160 - dx}" cy="${dy}" r="2.6" fill="#f6eeda"/>` +
+             `<circle cx="${160 + dx}" cy="${dy}" r="2.6" fill="#f6eeda"/>`;
+    }
     return out;
   }
 
-  /* Mark stitches: two rows of 12 chunky chevrons riding the fair-isle
-     bands. Each mark knits the next stitch in its colour. */
+  function clinicCross() {
+    let out = "";
+    // Big medical cross in a teal ring.
+    out += `<circle cx="160" cy="128" r="34" fill="#ffffff" stroke="#0e7c86" stroke-width="6"/>` +
+      `<circle cx="160" cy="128" r="34" fill="none" stroke="rgba(20,8,4,.25)" stroke-width="1.4"/>` +
+      `<path d="M149 106 L171 106 L171 117 L182 117 L182 139 L171 139 L171 150 ` +
+      `L149 150 L149 139 L138 139 L138 117 L149 117 Z" fill="#ff3b30" ` +
+      `stroke="#b91c1c" stroke-width="2" stroke-linejoin="round"/>`;
+    // Heartbeat line knitted across the chest under the cross.
+    out += `<path d="M78 178 L118 178 L128 164 L140 190 L150 178 L170 178 L180 164 ` +
+           `L192 190 L202 178 L242 178" fill="none" stroke="#0e7c86" stroke-width="5" ` +
+           `stroke-linecap="round" stroke-linejoin="round"/>` +
+           `<path d="M78 178 L118 178 L128 164 L140 190 L150 178 L170 178 L180 164 ` +
+           `L192 190 L202 178 L242 178" fill="none" stroke="#ff5d47" stroke-width="2.2" ` +
+           `stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="7 9"/>`;
+    // Small crosses and snowflakes mirrored in the cream field.
+    for (const dir of [-1, 1]) {
+      const cx = 160 + dir * 62;
+      out += `<path d="M${cx - 4} 106 L${cx + 4} 106 L${cx + 4} 112 L${cx + 10} 112 ` +
+             `L${cx + 10} 120 L${cx + 4} 120 L${cx + 4} 126 L${cx - 4} 126 L${cx - 4} 120 ` +
+             `L${cx - 10} 120 L${cx - 10} 112 L${cx - 4} 112 Z" fill="#14b8c4"/>` +
+             snowflake(cx, 152, 8, "#0e7c86", "#ff5d47");
+    }
+    return out;
+  }
+
+  function starCentre() {
+    function star(cx, cy, r, fill, stroke) {
+      let d = "";
+      for (let i = 0; i < 10; i++) {
+        const rad = i % 2 ? r * .46 : r;
+        const a = -Math.PI / 2 + i * Math.PI / 5;
+        d += `${i ? "L" : "M"}${(cx + rad * Math.cos(a)).toFixed(1)} ` +
+             `${(cy + rad * Math.sin(a)).toFixed(1)} `;
+      }
+      return `<path d="${d}Z" fill="${fill}" stroke="${stroke}" stroke-width="2.4" ` +
+             `stroke-linejoin="round"/>`;
+    }
+    let out = star(160, 140, 40, "#ffd75e", "#c98a12") +
+      star(160, 140, 24, "#ffcf3d", "#e8a83e") +
+      `<circle cx="152" cy="134" r="3" fill="#3a1545"/>` +
+      `<circle cx="168" cy="134" r="3" fill="#3a1545"/>` +
+      `<path d="M151 146 C156 152 164 152 169 146" fill="none" stroke="#3a1545" ` +
+      `stroke-width="3" stroke-linecap="round"/>` +
+      `<circle cx="145" cy="143" r="4" fill="#ff8fb3"/>` +
+      `<circle cx="175" cy="143" r="4" fill="#ff8fb3"/>`;
+    // Crescent moons and small stars mirrored around it.
+    for (const dir of [-1, 1]) {
+      const mx = 160 + dir * 54;
+      out += `<path d="M${mx + dir * 8} 104 A17 17 0 1 0 ${mx + dir * 8} 136 ` +
+             `A13.5 13.5 0 1 1 ${mx + dir * 8} 104 Z" fill="#f6eeda"/>` +
+             star(mx, 162, 13, "#ff8fb3", "#d94f7d") +
+             star(160 + dir * 40, 108, 9, "#7fd4ff", "#3d8fc4");
+    }
+    return out;
+  }
+
+  const CENTRES = { reindeer, briefcase: briefcaseClock,
+                    clinic: clinicCross, star: starCentre };
+
+  /* Mark stitches: two rows of 12 chunky chevrons riding the chest bands.
+     Each mark knits the next stitch in its colour. */
   function markStitches() {
     let out = "";
     const rowsY = [80, 202], cols = 12, cw = 14.4, x0 = 73.6;
@@ -172,27 +410,25 @@ function drawSweater(session) {
     return out;
   }
 
-  /* Draped Christmas lights: two sagging strands, bulbs light with score. */
+  /* Draped Christmas lights: two sagging strands, bulbs light with score.
+     Bulb palette and wire colour belong to the model. */
   function lights() {
-    const bulbColors = ["#ff5d47", "#ffd75e", "#3ddc97", "#ff8fb3", "#7fd4ff"];
     const strands = [
       { x1: 76, y1: 72, cx: 160, cy: 94, x2: 244, y2: 72 },
       { x1: 76, y1: 188, cx: 160, cy: 210, x2: 244, y2: 188 },
     ];
     const per = 9, total = per * strands.length;
     const reacting = state.reaction && !reducedMotion;
-    const lit = reacting && state.reaction === "agree" ? total
-      : reacting && state.reaction === "breach" ? total
-        : Math.round(score / 100 * total);
+    const lit = reacting ? total : Math.round(score / 100 * total);
     let out = "", n = 0;
     for (const st of strands) {
       out += `<path d="M${st.x1} ${st.y1} Q${st.cx} ${st.cy} ${st.x2} ${st.y2}" ` +
-             `fill="none" stroke="#123d24" stroke-width="2.2"/>`;
+             `fill="none" stroke="${T.wire}" stroke-width="2.2"/>`;
       for (let i = 0; i < per; i++, n++) {
         const t = (i + .5) / per, u = 1 - t;
         const x = u * u * st.x1 + 2 * u * t * st.cx + t * t * st.x2;
         const y = u * u * st.y1 + 2 * u * t * st.cy + t * t * st.y2;
-        const c = bulbColors[n % bulbColors.length];
+        const c = T.bulbs[n % T.bulbs.length];
         const on = n < lit;
         const flash = on && lastMark === "boundary_breached" && c === "#ff5d47";
         let cls = flash ? "bulb bulb-flash" : (on ? "bulb bulb-on" : "bulb");
@@ -205,13 +441,13 @@ function drawSweater(session) {
           delay = ` style="animation-delay:${n * 75}ms"`;
         }
         out += `<line x1="${x.toFixed(1)}" y1="${y.toFixed(1)}" x2="${x.toFixed(1)}" ` +
-               `y2="${(y + 4).toFixed(1)}" stroke="#123d24" stroke-width="2"/>`;
+               `y2="${(y + 4).toFixed(1)}" stroke="${T.wire}" stroke-width="2"/>`;
         if (on) {
           out += `<circle cx="${x.toFixed(1)}" cy="${(y + 9).toFixed(1)}" r="9" ` +
                  `fill="${c}" opacity=".28"/>`;
         }
         out += `<circle class="${cls}"${delay} cx="${x.toFixed(1)}" cy="${(y + 9).toFixed(1)}" ` +
-               `r="4.6" fill="${on ? c : "#33523d"}" stroke="rgba(20,8,4,.4)" stroke-width=".8"/>` +
+               `r="4.6" fill="${on ? c : T.offBulb}" stroke="rgba(20,8,4,.4)" stroke-width=".8"/>` +
                `<circle cx="${(x - 1.5).toFixed(1)}" cy="${(y + 7.4).toFixed(1)}" r="1.4" ` +
                `fill="rgba(255,255,255,${on ? .85 : .25})"/>`;
       }
@@ -245,7 +481,7 @@ function drawSweater(session) {
     return out;
   }
 
-  /* Knitted name across the chest: stitch-pixel letters, festive colours. */
+  /* Knitted name across the chest: stitch-pixel letters on the model band. */
   function nameBand() {
     const glyphs = {
       T: ["111","010","010","010","010"], H: ["101","101","111","101","101"],
@@ -257,12 +493,11 @@ function drawSweater(session) {
     const word = "THE STAND-IN";
     const s = 3.35, unit = 4 * s, width = word.length * unit - s;
     const x0 = 160 - width / 2, y0 = 50.5;
-    const palette = ["#f6eeda", "#ffd75e", "#ff8fb3", "#3ddc97", "#7fd4ff"];
-    let out = `<rect x="70" y="46" width="180" height="24" fill="#7a1f4d"/>` +
-      `<rect x="70" y="42" width="180" height="3" fill="#f2b63c"/>` +
-      `<rect x="70" y="71" width="180" height="3" fill="#3ddc97"/>`;
+    let out = `<rect x="70" y="46" width="180" height="24" fill="${T.nameGround}"/>` +
+      `<rect x="70" y="42" width="180" height="3" fill="${T.nameTrim[0]}"/>` +
+      `<rect x="70" y="71" width="180" height="3" fill="${T.nameTrim[1]}"/>`;
     [...word].forEach((ch, i) => {
-      const g = glyphs[ch], fill = palette[i % palette.length];
+      const g = glyphs[ch], fill = T.namePalette[i % T.namePalette.length];
       g.forEach((row, r) => {
         [...row].forEach((bit, c) => {
           if (bit === "1") out += px(x0 + i * unit + c * s, y0 + r * s, s, fill);
@@ -272,41 +507,80 @@ function drawSweater(session) {
     return out;
   }
 
-  /* Per-scenario pixel-knit motifs flanking the reindeer, mirrored pair. */
-  function scenarioMotifs() {
-    const scenario = session ? session.scenario : "landlord";
-    const grids = {
-      house: { rows: ["..RRR..", ".RRRRR.", "RRRRRRR", ".WBDBW.",
-                       ".WBDBW.", ".WWWWW."], ink: { R: "#ff5d47", W: "#f6eeda",
-                       B: "#7fd4ff", D: "#8a5a33" } },
-      key: { rows: [".GGG...", "G...G..", "G.G.G..", ".GGG...",
-                     "...G...", "...GG..", "...G.G."],
-             ink: { G: "#ffd75e" } },
-      briefcase: { rows: ["..GGG..", ".G...G.", "DDDDDDD", "DBBGBBD",
-                           "DBBBBBD", ".DDDDD."],
-                   ink: { B: "#e09a4a", G: "#ffd75e", D: "#5a3418" } },
-      cross: { rows: ["..RRR..", "..RRR..", "RRRRRRR", "RRRRRRR",
-                       "..RRR..", "..RRR.."], ink: { R: "#ff3b30" } },
-      star: { rows: ["...Y...", "..YYY..", "YYYYYYY", ".YYYYY.",
-                      "..YYY..", ".Y...Y.", "Y.....Y"], ink: { Y: "#ffd75e" } },
-    };
-    const pair = scenario === "landlord" ? ["house", "key"]
-      : scenario === "manager" ? ["briefcase", "briefcase"]
-      : scenario === "clinic" ? ["cross", "cross"] : ["star", "star"];
-    const s = 4.4;
-    function draw(name, cx, flip) {
-      const g = grids[name], top = 114;
-      let out = "";
-      g.rows.forEach((row, r) => {
-        [...row].forEach((ch, c) => {
-          if (ch === ".") return;
-          const col = flip ? row.length - 1 - c : c;
-          out += px(cx + (col - 3) * s - s / 2, top + r * s, s, g.ink[ch]);
-        });
-      });
-      return out;
+  /* Sleeve decoration per model: stripes, elbow patches, or bell trim. */
+  function sleeveDecor() {
+    const [a, b, c] = T.sleeveStripes;
+    let out = `<g stroke-linecap="round" fill="none">` +
+      `<path d="M37 118 L69 126" stroke="${a}" stroke-width="4"/>` +
+      `<path d="M283 118 L251 126" stroke="${a}" stroke-width="4"/>` +
+      `<path d="M34 130 L66 138" stroke="${b}" stroke-width="9"/>` +
+      `<path d="M286 130 L254 138" stroke="${b}" stroke-width="9"/>` +
+      `<path d="M31 144 L63 152" stroke="${c}" stroke-width="4"/>` +
+      `<path d="M289 144 L257 152" stroke="${c}" stroke-width="4"/></g>`;
+    if (scenario === "manager") {
+      // Elbow patches, stitched on, mirrored.
+      for (const dir of [-1, 1]) {
+        const ex = 160 + dir * 112;
+        out += `<ellipse cx="${ex}" cy="104" rx="13" ry="17" fill="#7a1f2d" ` +
+               `stroke="#f2b63c" stroke-width="2.4" stroke-dasharray="4.5 3.5" ` +
+               `transform="rotate(${dir * 14} ${ex} 104)"/>`;
+      }
     }
-    return draw(pair[0], 89, false) + draw(pair[1], 231, true);
+    if (scenario === "custom") {
+      // Bell sleeve flare trim: zigzag along both wide cuffs.
+      for (const dir of [-1, 1]) {
+        let d = "";
+        for (let i = 0; i <= 4; i++) {
+          const x = 160 + dir * (96 + i * 11), y = 168 + (i % 2 ? 7 : 0) + i * 1.6;
+          d += `${i ? "L" : "M"}${x} ${y.toFixed(1)} `;
+        }
+        out += `<path d="${d}" fill="none" stroke="#ff8fb3" stroke-width="3.4" ` +
+               `stroke-linejoin="round" stroke-linecap="round"/>`;
+      }
+    }
+    return out;
+  }
+
+  /* Cuffs shaped to the sleeve silhouette of the model. */
+  function cuffs() {
+    if (scenario === "clinic") {
+      return `<path d="M32 136 L64 142 L64 154 L32 148 Z" fill="${T.cuff}"/>` +
+             `<path d="M288 136 L256 142 L256 154 L288 148 Z" fill="${T.cuff}"/>` +
+             `<path d="M45 139 L51 139 L51 142 L54 142 L54 148 L51 148 L51 151 ` +
+             `L45 151 L45 148 L42 148 L42 142 L45 142 Z" fill="#ffffff"/>` +
+             `<path d="M269 139 L275 139 L275 142 L278 142 L278 148 L275 148 L275 151 ` +
+             `L269 151 L269 148 L266 148 L266 142 L269 142 Z" fill="#ffffff"/>`;
+    }
+    if (scenario === "custom") {
+      return `<path d="M16 172 L60 180 L60 192 L16 184 Z" fill="${T.cuff}"/>` +
+             `<path d="M304 172 L260 180 L260 192 L304 184 Z" fill="${T.cuff}"/>`;
+    }
+    return `<path d="M24 166 L58 174 L58 186 L24 178 Z" fill="${T.cuff}"/>` +
+           `<path d="M296 166 L262 174 L262 186 L296 178 Z" fill="${T.cuff}"/>`;
+  }
+
+  /* Collar per model: crew, turtleneck, or mock neck. */
+  function collar() {
+    if (T.collar === "turtle") {
+      return `<path d="M126 34 L126 12 C126 5 194 5 194 12 L194 34 ` +
+             `C178 44 142 44 126 34 Z" fill="${T.collarMain}" ` +
+             `stroke="rgba(20,8,4,.4)" stroke-width="1.6"/>` +
+             ribs(133, 188, 10, 36, 7.5, "rgba(0,0,0,.34)") +
+             `<path d="M126 15 C144 8 176 8 194 15" fill="none" stroke="${T.collarTrim}" ` +
+             `stroke-width="3.4" stroke-linecap="round"/>`;
+    }
+    if (T.collar === "mock") {
+      return `<path d="M118 30 C132 44 188 44 202 30 L202 18 C188 30 132 30 118 18 Z" ` +
+             `fill="${T.collarMain}" stroke="rgba(20,8,4,.35)" stroke-width="1.4"/>` +
+             `<path d="M118 24 C132 36 188 36 202 24" fill="none" stroke="${T.collarTrim}" ` +
+             `stroke-width="3" stroke-linecap="round"/>`;
+    }
+    return `<path d="M112 26 C128 44 192 44 208 26" fill="none" stroke="${T.collarMain}" ` +
+      `stroke-width="11" stroke-linecap="round"/>` +
+      `<path d="M112 26 C128 44 192 44 208 26" fill="none" stroke="rgba(0,0,0,.28)" ` +
+      `stroke-width="11" stroke-linecap="round" stroke-dasharray="2.6 5.2"/>` +
+      `<path d="M118 35 C132 50 188 50 202 35" fill="none" stroke="${T.collarTrim}" ` +
+      `stroke-width="3" stroke-linecap="round"/>`;
   }
 
   /* Loose yarn: the hem unravels when the boundary breaks. */
@@ -327,20 +601,20 @@ function drawSweater(session) {
   let bandCells = "";
   for (let c = 0; c < cols; c++) {
     bandCells += `<rect x="${x0 + c * cw + 1}" y="242" width="${cw - 3}" height="10" rx="3" ` +
-      `fill="${c < filled ? "#f2b63c" : "#2c1730"}" stroke="rgba(20,8,4,.35)" stroke-width=".7"/>`;
+      `fill="${c < filled ? T.scoreFill : T.scoreEmpty}" stroke="rgba(20,8,4,.35)" stroke-width=".7"/>`;
   }
 
   svg.innerHTML =
     `<defs>` +
     `<linearGradient id="knitBody" x1="0" y1="0" x2="0" y2="1">` +
-    `<stop offset="0" stop-color="#1d6b3c"/><stop offset=".55" stop-color="#14532d"/>` +
-    `<stop offset="1" stop-color="#0d3d20"/></linearGradient>` +
+    `<stop offset="0" stop-color="${T.body[0]}"/><stop offset=".55" stop-color="${T.body[1]}"/>` +
+    `<stop offset="1" stop-color="${T.body[2]}"/></linearGradient>` +
     `<radialGradient id="knitLight" cx=".5" cy="0" r=".95">` +
     `<stop offset="0" stop-color="rgba(255,215,94,.20)"/><stop offset="1" stop-color="rgba(255,215,94,0)"/>` +
     `</radialGradient>` +
     // Yarn stitch texture: shadow V under a lit V, tiled over the whole garment.
     `<pattern id="yarnV" width="11" height="9.5" patternUnits="userSpaceOnUse">` +
-    `<path d="M1 8.6 L5.5 3.4 L10 8.6" fill="none" stroke="rgba(0,0,0,.34)" ` +
+    `<path d="M1 8.6 L5.5 3.4 L10 8.6" fill="none" stroke="rgba(0,0,0,.30)" ` +
     `stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>` +
     `<path d="M1 7.2 L5.5 2 L10 7.2" fill="none" stroke="rgba(255,255,255,.20)" ` +
     `stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/></pattern>` +
@@ -348,46 +622,36 @@ function drawSweater(session) {
     `<clipPath id="torsoClip"><path d="${torso}"/></clipPath></defs>` +
 
     // Garment base and sleeve shading.
-    `<path d="${body}" fill="url(#knitBody)" stroke="#082a15" stroke-width="2.4" stroke-linejoin="round"/>` +
+    `<path d="${body}" fill="url(#knitBody)" stroke="${T.outline}" stroke-width="2.4" stroke-linejoin="round"/>` +
     `<g clip-path="url(#garmentClip)">` +
-    `<rect x="24" y="26" width="46" height="204" fill="rgba(0,0,0,.20)"/>` +
-    `<rect x="250" y="26" width="46" height="204" fill="rgba(0,0,0,.20)"/>` +
-    // Sleeve fair-isle stripes, mirrored, riding the arm angle.
-    `<g stroke-linecap="round" fill="none">` +
-    `<path d="M34 130 L66 138" stroke="#c1272d" stroke-width="9"/>` +
-    `<path d="M286 130 L254 138" stroke="#c1272d" stroke-width="9"/>` +
-    `<path d="M31 144 L63 152" stroke="#f2b63c" stroke-width="4"/>` +
-    `<path d="M289 144 L257 152" stroke="#f2b63c" stroke-width="4"/>` +
-    `<path d="M37 118 L69 126" stroke="#ff8fb3" stroke-width="4"/>` +
-    `<path d="M283 118 L251 126" stroke="#ff8fb3" stroke-width="4"/></g>` +
-    // Torso bands, reindeer, then yarn texture over everything.
+    `<rect x="14" y="20" width="56" height="210" fill="rgba(0,0,0,.16)"/>` +
+    `<rect x="250" y="20" width="56" height="210" fill="rgba(0,0,0,.16)"/>` +
+    sleeveDecor() +
+    // Torso bands and centrepiece, then yarn texture over everything.
     `<g clip-path="url(#torsoClip)">` +
-    nameBand() + band(74, "#c1272d", 0) + band(196, "#c1272d", 1) + reindeer() + scenarioMotifs() +
+    nameBand() + band(74, 0) + band(196, 1) + CENTRES[T.centre]() +
     `</g>` +
     `<path d="${body}" fill="url(#yarnV)"/>` +
     `<path d="${body}" fill="url(#knitLight)"/>` +
     // Hem ribbing over the bottom band edge.
-    `<rect x="70" y="214" width="180" height="16" fill="#0d3d20"/>` +
-    ribs(76, 246, 216, 228, 8.5, "#1d6b3c") +
-    // Cuffs: ribbed ends on both sleeves.
-    `<path d="M24 166 L58 174 L58 186 L24 178 Z" fill="#c1272d"/>` +
-    `<path d="M296 166 L262 174 L262 186 L296 178 Z" fill="#c1272d"/>` +
+    `<rect x="70" y="214" width="180" height="16" fill="${T.hem}"/>` +
+    ribs(76, 246, 216, 228, 8.5, T.hemRib) +
+    cuffs() +
     `</g>` +
-    // Collar: thick ribbed crew neck in coral with gold trim.
-    `<path d="M112 26 C128 44 192 44 208 26" fill="none" stroke="#c1272d" ` +
-    `stroke-width="11" stroke-linecap="round"/>` +
-    `<path d="M112 26 C128 44 192 44 208 26" fill="none" stroke="rgba(0,0,0,.28)" ` +
-    `stroke-width="11" stroke-linecap="round" stroke-dasharray="2.6 5.2"/>` +
-    `<path d="M118 35 C132 50 188 50 202 35" fill="none" stroke="#f2b63c" ` +
-    `stroke-width="3" stroke-linecap="round"/>` +
+    collar() +
     // Data layer: mark stitches, lights, pom-poms, score band.
     markStitches() + lights() +
-    pompom(160, 38, 7, "#f6eeda", "#ff8fb3") +
-    pompom(76, 230, 7.5, "#ff5d47", "#f6eeda") +
-    pompom(244, 230, 7.5, "#ff5d47", "#f6eeda") +
-    pompom(38, 184, 6.5, "#ffd75e", "#ff8fb3") +
-    pompom(282, 184, 6.5, "#ffd75e", "#ff8fb3") +
+    T.poms.map(([cx, cy, r, main, accent]) => pompom(cx, cy, r, main, accent)).join("") +
     looseYarn() + bandCells;
+
+  /* Scenario switch flips the whole garment to the new model. */
+  if (state.sweaterScenario && state.sweaterScenario !== scenario && !reducedMotion) {
+    svg.classList.remove("sweater-flip");
+    void svg.getBoundingClientRect();
+    svg.classList.add("sweater-flip");
+    setTimeout(() => svg.classList.remove("sweater-flip"), 720);
+  }
+  state.sweaterScenario = scenario;
   state.prevMarks = marks.length;
 }
 
