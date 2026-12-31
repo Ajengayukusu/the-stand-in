@@ -1397,6 +1397,57 @@ $("sweaterCardBtn").addEventListener("click", downloadSweaterCard);
   });
 })();
 
+
+/* ---------- 3D background parallax + particles ---------- */
+(function scene3d() {
+  const scene = $("scene3d"), layer = $("particleLayer");
+  if (!scene || !layer) return;
+  const small = window.innerWidth < 760;
+  const count = reducedMotion ? 26 : (small ? 42 : 86);
+  const frag = document.createDocumentFragment();
+  for (let i = 0; i < count; i++) {
+    const el = document.createElement("span");
+    const star = i % 6 === 0;
+    el.className = "particle" + (star ? " star" : "");
+    const size = star ? 7 + Math.random() * 8 : 1.6 + Math.random() * 3.6;
+    el.style.width = el.style.height = size.toFixed(1) + "px";
+    el.style.left = (Math.random() * 100).toFixed(2) + "%";
+    el.style.top = star ? (Math.random() * 62).toFixed(2) + "%" : (-4 - Math.random() * 8).toFixed(2) + "%";
+    el.style.opacity = (0.35 + Math.random() * 0.65).toFixed(2);
+    el.style.setProperty("--drift", (Math.random() * 90 - 45).toFixed(0) + "px");
+    el.style.animationDuration = star ? (2.2 + Math.random() * 3).toFixed(2) + "s"
+      : (9 + Math.random() * 15).toFixed(2) + "s";
+    el.style.animationDelay = (-Math.random() * 18).toFixed(2) + "s";
+    frag.appendChild(el);
+  }
+  layer.appendChild(frag);
+  if (reducedMotion) return;
+  let tx = 0, ty = 0, cx = 0, cy = 0, raf = 0;
+  const tick = () => {
+    cx += (tx - cx) * 0.055; cy += (ty - cy) * 0.055;
+    scene.style.setProperty("--mx", cx.toFixed(3));
+    scene.style.setProperty("--my", cy.toFixed(3));
+    if (Math.abs(tx - cx) > 0.001 || Math.abs(ty - cy) > 0.001) raf = requestAnimationFrame(tick);
+    else raf = 0;
+  };
+  const wake = () => { if (!raf) raf = requestAnimationFrame(tick); };
+  if (window.matchMedia("(hover: hover)").matches) {
+    window.addEventListener("pointermove", (e) => {
+      tx = e.clientX / window.innerWidth - 0.5;
+      ty = e.clientY / window.innerHeight - 0.5;
+      wake();
+    }, { passive: true });
+  }
+  let scrollRaf = 0;
+  window.addEventListener("scroll", () => {
+    if (scrollRaf) return;
+    scrollRaf = requestAnimationFrame(() => {
+      scrollRaf = 0;
+      scene.style.setProperty("--sy", Math.min(window.scrollY / 900, 1).toFixed(3));
+    });
+  }, { passive: true });
+})();
+
 /* ---------- boot ---------- */
 (async function boot() {
   const { data } = await api("/api/scenarios");

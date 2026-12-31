@@ -678,3 +678,94 @@ main{position:relative; z-index:1; max-width:1320px; margin:0 auto; padding:var(
 @media (prefers-reduced-motion:reduce){
   .fly-sky,.sky-balloon{animation:none !important}
 }
+
+/* ---------- advanced 3D background: Fly.io x Christmas depth scene ---------- */
+.scene3d{position:fixed; inset:0; z-index:0; overflow:hidden; pointer-events:none;
+  perspective:1100px; perspective-origin:50% 38%;
+  --mx:0; --my:0; --sy:0}
+.scene-layer{position:absolute; inset:-4%; transform-style:preserve-3d; will-change:transform;
+  transform:translate3d(calc(var(--mx) * var(--d,10) * -1px), calc(var(--my) * var(--d,10) * -.6px + var(--sy) * var(--d,10) * .12px),0)}
+.layer-aurora{--d:6}.layer-particles{--d:14}.layer-garland{--d:22}
+.layer-balloons{--d:30}.layer-hills-far{--d:10}.layer-hills-near{--d:20}.layer-floor{--d:16}
+.aurora{position:absolute; width:72vw; height:34vh; border-radius:50%; filter:blur(46px); opacity:.55; mix-blend-mode:screen}
+.aurora-a{top:-12vh; left:-14vw; background:linear-gradient(100deg,transparent,#e879f9 38%,#a78bfa 62%,transparent);
+  transform:rotate(-13deg); animation:aurora-sway 13s var(--ease-io) infinite alternate}
+.aurora-b{top:2vh; right:-22vw; background:linear-gradient(100deg,transparent,#818cf8 40%,#f0abfc 65%,transparent);
+  transform:rotate(10deg); animation:aurora-sway 17s var(--ease-io) infinite alternate-reverse}
+.aurora-c{top:34vh; left:22vw; width:56vw; opacity:.3;
+  background:linear-gradient(100deg,transparent,#c4b5fd,#7c3aed,transparent); transform:rotate(-6deg);
+  animation:aurora-sway 21s var(--ease-io) infinite alternate}
+@keyframes aurora-sway{from{translate:-2.5vw 0; opacity:.42}to{translate:2.5vw 2.2vh; opacity:.62}}
+.moon-ring{position:absolute; top:66vh; left:2.2vw; width:118px; height:118px; border-radius:50%;
+  border:1.5px solid rgba(250,247,255,.55);
+  background:radial-gradient(circle at 36% 32%,rgba(255,255,255,.95),rgba(221,214,254,.55) 42%,rgba(167,139,250,.16) 72%,transparent 74%);
+  box-shadow:0 0 54px rgba(221,214,254,.55), inset -16px -12px 30px rgba(76,29,149,.35);
+  animation:moon-breathe 7s var(--ease-io) infinite alternate}
+.moon-ring::after{content:""; position:absolute; inset:-17px; border-radius:50%;
+  border:1px dashed rgba(240,171,252,.5); transform:rotateX(66deg) rotateZ(-14deg)}
+@keyframes moon-breathe{from{transform:translateY(-5px) scale(.985)}to{transform:translateY(7px) scale(1.02)}}
+.layer-particles .particle{position:absolute; border-radius:50%; background:#fff;
+  box-shadow:0 0 8px rgba(221,214,254,.95); animation:particle-fall linear infinite}
+.layer-particles .particle.star{border-radius:0; background:#f5d0fe; clip-path:polygon(50% 0,62% 38%,100% 50%,62% 62%,50% 100%,38% 62%,0 50%,38% 38%);
+  box-shadow:none; animation-name:particle-twinkle}
+@keyframes particle-fall{from{transform:translate3d(0,-6vh,0)}to{transform:translate3d(var(--drift,24px),108vh,0)}}
+@keyframes particle-twinkle{0%,100%{opacity:.25; transform:scale(.7) rotate(0)}50%{opacity:1; transform:scale(1.25) rotate(35deg)}}
+.layer-garland{inset:-2% -2% auto; height:150px; width:104%}
+.garland-bulbs circle{fill:#faf7ff; stroke:rgba(196,181,253,.8); stroke-width:1.4;
+  filter:drop-shadow(0 0 7px rgba(221,214,254,.95)); animation:bulb-glow 1.8s ease-in-out infinite alternate}
+.garland-bulbs circle:nth-child(3n){fill:#f0abfc; animation-delay:.5s}
+.garland-bulbs circle:nth-child(3n+1){fill:#ddd6fe; animation-delay:1s}
+@keyframes bulb-glow{from{opacity:.62}to{opacity:1}}
+.balloon3d{position:absolute; filter:drop-shadow(0 22px 26px rgba(40,25,80,.45))}
+.balloon-main{width:64px; top:76vh; left:44.5vw; animation:balloon-float 9s var(--ease-io) infinite alternate}
+.balloon-far{width:48px; top:24vh; left:3.2vw; opacity:.72; filter:blur(.4px) drop-shadow(0 14px 18px rgba(40,25,80,.4));
+  animation:balloon-float 12s var(--ease-io) infinite alternate-reverse}
+.bauble{position:absolute; border-radius:50%;
+  background:radial-gradient(circle at 32% 28%,#fff 0 8%,#f5d0fe 22%,#c026d3 58%,#581c87 100%);
+  box-shadow:0 16px 26px rgba(40,25,80,.45), inset -8px -10px 18px rgba(40,25,80,.45)}
+.bauble::before{content:""; position:absolute; left:50%; top:-46px; width:1px; height:46px;
+  background:linear-gradient(180deg,transparent,rgba(250,247,255,.75))}
+.bauble-a{width:34px;height:34px;top:58vh;right:1vw;animation:bauble-sway 6s var(--ease-io) infinite alternate}
+.bauble-b{width:22px;height:22px;top:12vh;left:46vw;animation:bauble-sway 7.5s var(--ease-io) infinite alternate-reverse}
+.bauble-c{width:16px;height:16px;top:42vh;left:2.2vw;opacity:.8;filter:blur(.5px);animation:bauble-sway 8.5s var(--ease-io) infinite alternate}
+@keyframes bauble-sway{from{transform:rotate(-4deg) translateY(-3px)}to{transform:rotate(4deg) translateY(5px)}}
+.glass-shard{position:absolute; width:74px; height:110px; opacity:.34;
+  background:linear-gradient(150deg,rgba(255,255,255,.75),rgba(196,181,253,.16) 55%,rgba(240,171,252,.4));
+  clip-path:polygon(50% 0,100% 34%,72% 100%,18% 82%,0 30%);
+  border:1px solid rgba(255,255,255,.5); backdrop-filter:blur(2px);
+  animation:shard-float 11s var(--ease-io) infinite alternate}
+.shard-a{top:52vh; right:2.4vw; transform:rotate(14deg)}
+.shard-b{top:64vh; left:1.4vw; width:52px; height:80px; opacity:.24; animation-delay:-4s}
+@keyframes shard-float{from{translate:0 -8px; rotate:-3deg}to{translate:0 12px; rotate:4deg}}
+.layer-hills-far{inset:auto -3% -26px; height:250px; width:106%}
+.layer-hills-near{inset:auto -3% -42px; height:220px; width:106%}
+.layer-floor{inset:auto -12% -16vh; height:42vh; transform-origin:50% 100%}
+.floor-grid{position:absolute; inset:0; transform:rotateX(64deg); transform-origin:50% 100%;
+  background:
+    repeating-linear-gradient(90deg,rgba(221,214,254,.34) 0 1.5px,transparent 1.5px 74px),
+    repeating-linear-gradient(0deg,rgba(240,171,252,.28) 0 1.5px,transparent 1.5px 54px);
+  -webkit-mask-image:radial-gradient(ellipse 72% 88% at 50% 100%,#000 12%,transparent 78%);
+  mask-image:radial-gradient(ellipse 72% 88% at 50% 100%,#000 12%,transparent 78%);
+  animation:floor-run 7s linear infinite}
+@keyframes floor-run{from{background-position:0 0,0 0}to{background-position:0 0,0 54px}}
+.floor-glow{position:absolute; left:18%; right:18%; bottom:-6vh; height:18vh; border-radius:50%;
+  background:radial-gradient(ellipse,rgba(232,121,249,.42),transparent 70%); filter:blur(22px)}
+.scene-vignette{position:absolute; inset:0;
+  background:radial-gradient(ellipse 88% 76% at 50% 42%,transparent 52%,rgba(40,25,80,.34) 100%),
+    linear-gradient(180deg,transparent 58%,rgba(40,25,80,.28))}
+/* glass depth on panels over the scene */
+.counterpart,.composer,.proof-block,.eval-metric,.eval-table-wrap,.roles-list li{
+  backdrop-filter:blur(10px) saturate(1.25); -webkit-backdrop-filter:blur(10px) saturate(1.25)}
+.topbar{z-index:30} main{z-index:1}
+@media (max-width:900px){
+  .balloon-main{width:58px; top:15vh; right:8px; opacity:.78}
+  .balloon-far,.shard-b,.bauble-c{display:none}
+  .moon-ring{width:76px;height:76px;top:11vh;right:16vw;opacity:.8}
+  .bauble-a{left:12px;top:24vh;width:26px;height:26px}
+  .bauble-b{right:26vw}
+  .layer-hills-far{height:170px}.layer-hills-near{height:150px}
+  .aurora{width:110vw}
+}
+@media (prefers-reduced-motion:reduce){
+  .scene3d *, .scene-layer{animation:none !important; transform:none !important}
+}
