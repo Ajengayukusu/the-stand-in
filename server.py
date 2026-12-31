@@ -114,8 +114,11 @@ class Handler(BaseHTTPRequestHandler):
                 return self.send_json({
                     "connectors": [GATEWAY.probe(p) for p in PROVIDERS],
                     "roles": ROLES, "workos_auth_url": GATEWAY.workos_auth_url()})
+            if path == "/api/roles":
+                return self.send_json({"roles": ROLES,
+                                       "workos_auth_url": GATEWAY.workos_auth_url()})
             if path == "/api/proof":
-                return self.proof()
+                return self.proof(fast=qs.get("fast", [""])[0] == "1")
             if path == "/api/eval":
                 latest = STORE.latest_eval()
                 return self.send_json({"latest": latest})
@@ -193,6 +196,7 @@ class Handler(BaseHTTPRequestHandler):
             if m:
                 return self.index_brief(m.group(1))
             if path == "/api/eval/run":
+                self.read_body()
                 result = run_eval()
                 STORE.save_eval(result)
                 return self.send_json(result)
@@ -329,30 +333,38 @@ class Handler(BaseHTTPRequestHandler):
         question = (self.read_json().get("question") or "").strip()
         if not question:
             return self.send_json({"error": "Ask a question first."}, 400)
-        try:
+        def query():
             status, data, latency = GATEWAY.pinecone_query(question, sid)
-            matches = data.get("matches", [])
             citations = []
-            for m in matches:
+            for m in data.get("matches", []):
                 meta = m.get("metadata", {})
                 if m.get("score", 0) >= 0.35 and meta.get("text"):
                     citations.append({"fact_id": meta.get("fact_id"),
                                       "text": meta["text"],
                                       "score": round(m["score"], 3)})
+            return status, latency, citations
+        try:
+            status, latency, citations = query()
             if not citations:
-                return self.send_json({
-                    "answer": None, "refused": True, "source": "PINECONE",
-                    "reason": "No brief fact cleared the evidence floor. "
-                              "Refusing rather than inventing one.",
-                    "citations": [], "http": status, "latency_ms": latency})
+                # Facts for a new session may not be indexed yet. Index
+                # automatically, then ask Pinecone again before refusing.
+                GATEWAY.pinecone_upsert_facts(s["brief"], sid)
+                status, latency, citations = query()
+            if not citations:
+                local = local_ask(s["brief"], question)
+                local["http"] = status
+                local["latency_ms"] = latency
+                return self.send_json(local)
             return self.send_json({
                 "answer": citations[0]["text"], "refused": False,
                 "source": "PINECONE", "citations": citations,
                 "http": status, "latency_ms": latency})
-        except NotConnected:
+        except Exception:
+            # Connector missing or gateway error: honest LOCAL contract.
             return self.send_json(local_ask(s["brief"], question))
 
     def index_brief(self, sid):
+        self.read_body()
         s = STORE.get_session(sid)
         if not s:
             return self.send_json({"error": "No such session."}, 404)
@@ -478,7 +490,7 @@ class Handler(BaseHTTPRequestHandler):
                           "The counterpart line stays on screen as text.",
                  "status": "NOT CONNECTED"}, 503)
 
-    def proof(self):
+    def proof(self, fast=False):
         sessions = STORE.list_sessions(20)
         scored = [s for s in reversed(sessions) if s["score"]]
         improvement = None
@@ -488,7 +500,7 @@ class Handler(BaseHTTPRequestHandler):
                            "delta": scored[-1]["score"] - scored[0]["score"],
                            "sessions_scored": len(scored)}
         return self.send_json({
-            "connectors": [GATEWAY.probe(p) for p in PROVIDERS],
+            "connectors": [] if fast else [GATEWAY.probe(p) for p in PROVIDERS],
             "recent_calls": STORE.recent_calls(),
             "sessions": sessions,
             "improvement": improvement,

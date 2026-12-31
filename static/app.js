@@ -129,6 +129,7 @@ document.querySelectorAll("[data-page]").forEach((el) =>
 /* ---------- role ---------- */
 $("roleSelect").addEventListener("change", (e) => {
   state.role = e.target.value;
+  try { localStorage.setItem("standin-role-v1", state.role); } catch {}
   applyRole();
 });
 function applyRole() {
@@ -139,6 +140,11 @@ function applyRole() {
   $("rewindBtn").disabled = viewer || !state.session;
   $("letterBtn").disabled = viewer || !state.session;
   $("coachBox").hidden = !(state.role === "coach" || state.role === "owner") || !state.session;
+  const owner = state.role === "owner";
+  for (const id of ["fileLetterBtn", "fileScoreBtn", "drillBtn"]) {
+    const btn = $(id);
+    if (btn) { btn.disabled = !owner; btn.title = owner ? "" : "Owner only"; }
+  }
   $("composerNote").textContent = viewer
     ? "Viewer is read-only. Switch role to rehearse." : "";
 }
@@ -926,8 +932,16 @@ function rollScore(to) {
 }
 
 /* ---------- session rendering ---------- */
+const PLACEHOLDERS = {
+  landlord: "Your line. Try: I can accept half today.",
+  manager: "Your line. Try: I can take six extra hours this week.",
+  clinic: "Your line. Try: I can pay $600 today to close this.",
+  custom: "Your line. Say it plainly, with your floor in it.",
+};
 function renderSession(s) {
   state.session = s;
+  try { localStorage.setItem("standin-session-v1", s.id); } catch {}
+  $("turnInput").placeholder = PLACEHOLDERS[s.scenario] || PLACEHOLDERS.custom;
   const brief = s.brief;
   $("counterpartName").textContent = brief.counterpart;
   const lastCounter = [...s.turns].reverse().find((t) => t.role === "counterpart");
@@ -1030,7 +1044,8 @@ async function startScenario(id) {
 $("turnForm").addEventListener("submit", async (e) => {
   e.preventDefault();
   const text = $("turnInput").value.trim();
-  if (!text || !state.session) return;
+  if (!text) { $("composerNote").textContent = "Type your line first."; $("turnInput").focus(); return; }
+  if (!state.session) { $("composerNote").textContent = "Start a rehearsal first."; return; }
   $("sendBtn").disabled = true;
   const { status, data } = await api(`/api/sessions/${state.session.id}/turn`, {
     method: "POST", body: JSON.stringify({ text }) });
@@ -1203,7 +1218,7 @@ $("askForm").addEventListener("submit", async (e) => {
   e.preventDefault();
   if (!state.session) { $("askResult").textContent = "Start a rehearsal first."; return; }
   const question = $("askInput").value.trim();
-  if (!question) return;
+  if (!question) { $("askResult").textContent = "Ask a question first."; $("askInput").focus(); return; }
   const { data } = await api(`/api/sessions/${state.session.id}/ask`, {
     method: "POST", body: JSON.stringify({ question }) });
   $("askSource").textContent = data.source ? `source: ${data.source}` : "";
@@ -1234,23 +1249,35 @@ function connectorRows(list) {
   }).join("");
 }
 
-async function loadProof() {
-  const { data } = await api("/api/proof");
-  $("connectorList").innerHTML = connectorRows(data.connectors || []);
+function renderProof(data, withConnectors) {
+  if (withConnectors) $("connectorList").innerHTML = connectorRows(data.connectors || []);
   const imp = data.improvement;
   $("improvementLine").textContent = imp
-    ? `Score across ${imp.sessions_scored} sessions: ${imp.first_score} → ${imp.latest_score} (${imp.delta >= 0 ? "+" : ""}${imp.delta}).`
+    ? `Score across ${imp.sessions_scored} scored sessions: ${imp.first_score} to ${imp.latest_score} (${imp.delta >= 0 ? "+" : ""}${imp.delta}).`
     : "Two scored sessions reveal the delta.";
-  $("sessionList").innerHTML = (data.sessions || []).slice(0, 8).map((s) =>
+  const recent = (data.sessions || []).slice(0, 8);
+  $("sessionHeading").textContent = `${recent.length} most recent sessions`;
+  $("sessionList").innerHTML = recent.map((s) =>
     `<li>${esc(s.scenario)} · score ${s.score} · ${esc(s.status)}` +
-    `${s.branch_of ? " · rewind branch" : ""} · ${new Date(s.created * 1000).toLocaleString()}</li>`).join("")
+    `${s.branch_of ? " · rewind branch" : ""} · ` +
+    `${new Date(s.created * 1000).toLocaleString(undefined, { timeZoneName: "short" })}</li>`).join("")
     || "<li>None yet.</li>";
   $("callList").innerHTML = (data.recent_calls || []).map((c) =>
-    `<li>${esc(c.provider)} ${esc(c.method)} ${esc(c.path)} → HTTP ${c.http} · ${c.latency_ms} ms</li>`).join("")
+    `<li>${esc(c.provider)} ${esc(c.method)} ${esc(c.path)} to HTTP ${c.http} · ${c.latency_ms} ms</li>`).join("")
     || "<li>None yet.</li>";
   $("automationOut").textContent = data.automation
     ? JSON.stringify(data.automation, null, 2)
     : "No drill has run yet.";
+  renderRoles(data.roles, data.workos_auth_url);
+}
+async function loadProof() {
+  const fast = await api("/api/proof?fast=1");
+  renderProof(fast.data, false);
+  const { data } = await api("/api/proof");
+  renderProof(data, true);
+}
+async function loadRoles() {
+  const { data } = await api("/api/roles");
   renderRoles(data.roles, data.workos_auth_url);
 }
 
@@ -1316,7 +1343,12 @@ function renderEval(r) {
 }
 async function loadEval() {
   const { data } = await api("/api/eval");
-  if (data.latest) renderEval(data.latest.result);
+  const r = data.latest && data.latest.result;
+  if (r && r.latency_ms_avg != null && r.latency_ms_p95 != null) renderEval(r);
+  else {
+    const run = await api("/api/eval/run", { method: "POST", body: "{}" });
+    if (run.data && run.data.turns) renderEval(run.data);
+  }
 }
 $("evalRunBtn").addEventListener("click", async () => {
   $("evalRunBtn").disabled = true;
@@ -1478,7 +1510,22 @@ $("sweaterCardBtn").addEventListener("click", downloadSweaterCard);
     }));
   renderOrnamentPicker();
   drawSweater(null);
-  const proof = await api("/api/connectors");
-  renderRoles(proof.data.roles, proof.data.workos_auth_url);
-  await startScenario("landlord");
+  try {
+    const savedRole = localStorage.getItem("standin-role-v1");
+    if (["guest", "viewer", "coach", "owner"].includes(savedRole)) {
+      state.role = savedRole; $("roleSelect").value = savedRole;
+    }
+  } catch {}
+  applyRole();
+  loadRoles();
+  loadEval();
+  let restored = false;
+  try {
+    const savedId = localStorage.getItem("standin-session-v1");
+    if (savedId) {
+      const { status, data } = await api(`/api/sessions/${savedId}`);
+      if (status < 300 && data.id) { renderSession(data); restored = true; }
+    }
+  } catch {}
+  if (!restored) await startScenario("landlord");
 })();

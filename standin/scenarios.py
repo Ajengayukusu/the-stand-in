@@ -274,7 +274,7 @@ def build_custom_brief(counterpart, goal, facts_text, floor_text):
         kind = "money_ceiling"
     if "hour" in low:
         kind = "hours_cap"
-    floor = {"label": "Your floor", "amount": amount,
+    floor = {"label": "Floor", "amount": amount,
              "unit": "hours" if kind == "hours_cap" else "dollars",
              "kind": kind, "total": amount, "text": floor_text.strip()}
     name = counterpart.strip() or "The other side"

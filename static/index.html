@@ -193,7 +193,7 @@
           <p class="ask-sub">Cited, or refused. <span id="askSource" class="mono"></span></p>
           <form id="askForm" class="ask-row">
             <label class="sr-only" for="askInput">Question for the brief</label>
-            <input id="askInput" type="text" placeholder="What does the lease say about deductions?">
+            <input id="askInput" type="text" placeholder="What does the lease say about deductions?" aria-label="Question for the brief">
             <button type="submit" class="primarybtn">Ask</button>
           </form>
           <div id="askResult" class="ask-result" role="status"></div>
@@ -258,7 +258,7 @@
         <button type="button" id="drillBtn" class="ghostbtn">Run drill now (owner)</button>
       </div>
       <div class="proof-block">
-        <h2>Sessions</h2>
+        <h2 id="sessionHeading">Most recent sessions</h2>
         <p class="improvement" id="improvementLine"></p>
         <ul class="session-list" id="sessionList"></ul>
         <h2 class="proof-h2-next">Recent connector calls</h2>
