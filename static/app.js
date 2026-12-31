@@ -187,33 +187,33 @@ function drawSweater(session) {
              [282, 184, 6.5, "#fbbf24", "#f0abfc"]],
     },
     manager: {
-      body: ["#3730a3", "#24165e", "#170f38"], outline: "#10082b",
-      collar: "turtle", collarMain: "#7c3aed", collarTrim: "#f0abfc",
-      nameGround: "#4c0519", nameTrim: ["#fbbf24", "#ede9fe"],
-      namePalette: ["#fbbf24", "#ffffff", "#f0abfc", "#ffffff", "#fbbf24"],
-      bandStyle: "argyle", bandGround: "#581c87", bandTrim: ["#f0abfc", "#ede9fe"],
-      sleeveStripes: ["#f0abfc", "#7c3aed", "#ede9fe"],
-      cuff: "#581c87", hem: "#170f38", hemRib: "#4c1d95",
-      wire: "#10082b", offBulb: "#312e81",
-      bulbs: ["#ffffff", "#f0abfc", "#fbbf24", "#e879f9", "#ddd6fe"],
-      scoreFill: "#f0abfc", scoreEmpty: "#1e1b4b", centre: "briefcase",
-      poms: [[84, 232, 7, "#f0abfc", "#581c87"], [236, 232, 7, "#f0abfc", "#581c87"],
-             [160, 234, 6.5, "#ffffff", "#fbbf24"]],
+      body: ["#2b3a7d", "#1d2a5e", "#131c42"], outline: "#0a1030",
+      collar: "turtle", collarMain: "#7a1f2d", collarTrim: "#f2b63c",
+      nameGround: "#7a1f2d", nameTrim: ["#f2b63c", "#f6eeda"],
+      namePalette: ["#ffd75e", "#f6eeda", "#ffd75e", "#f6eeda", "#ffd75e"],
+      bandStyle: "argyle", bandGround: "#7a1f2d", bandTrim: ["#f2b63c", "#f6eeda"],
+      sleeveStripes: ["#f2b63c", "#7a1f2d", "#f6eeda"],
+      cuff: "#7a1f2d", hem: "#131c42", hemRib: "#2b3a7d",
+      wire: "#0a1030", offBulb: "#2c3a6e",
+      bulbs: ["#ffd75e", "#f6eeda", "#ff5d47", "#ffd75e", "#f6eeda"],
+      scoreFill: "#ffd75e", scoreEmpty: "#101736", centre: "briefcase",
+      poms: [[84, 232, 7, "#ffd75e", "#7a1f2d"], [236, 232, 7, "#ffd75e", "#7a1f2d"],
+             [160, 234, 6.5, "#f6eeda", "#ffd75e"]],
     },
     clinic: {
-      body: ["#faf7ff", "#ede9fe", "#ddd6fe"], outline: "#6d28d9",
-      collar: "crew", collarMain: "#7c3aed", collarTrim: "#e879f9",
-      nameGround: "#6d28d9", nameTrim: ["#f0abfc", "#fbbf24"],
-      namePalette: ["#ffffff", "#f0abfc", "#ffffff", "#fbbf24", "#ffffff"],
-      bandStyle: "snow", bandGround: "#7c3aed", bandTrim: ["#f0abfc", "#34d399"],
-      sleeveStripes: ["#e879f9", "#7c3aed", "#fbbf24"],
-      cuff: "#6d28d9", hem: "#ddd6fe", hemRib: "#7c3aed",
-      wire: "#4c1d95", offBulb: "#c4b5fd",
-      bulbs: ["#e879f9", "#ffffff", "#a78bfa", "#fbbf24", "#34d399"],
-      scoreFill: "#7c3aed", scoreEmpty: "#ddd6fe", centre: "clinic",
-      poms: [[92, 232, 6.5, "#e879f9", "#ffffff"], [126, 234, 6.5, "#a78bfa", "#ffffff"],
-             [160, 235, 6.5, "#fbbf24", "#f0abfc"], [194, 234, 6.5, "#a78bfa", "#ffffff"],
-             [228, 232, 6.5, "#e879f9", "#ffffff"]],
+      body: ["#f7efdc", "#f1e4c8", "#e6d3ac"], outline: "#9a7c4f",
+      collar: "crew", collarMain: "#0e7c86", collarTrim: "#ff5d47",
+      nameGround: "#0e7c86", nameTrim: ["#ff5d47", "#ffd75e"],
+      namePalette: ["#ffffff", "#ffd75e", "#ffffff", "#ffb3ab", "#ffffff"],
+      bandStyle: "snow", bandGround: "#0e7c86", bandTrim: ["#ffd75e", "#ff8fb3"],
+      sleeveStripes: ["#ff5d47", "#0e7c86", "#ffd75e"],
+      cuff: "#0e7c86", hem: "#e6d3ac", hemRib: "#0e7c86",
+      wire: "#0b5560", offBulb: "#b9a67f",
+      bulbs: ["#ff5d47", "#ffffff", "#14b8c4", "#ff8fb3", "#ffd75e"],
+      scoreFill: "#0e7c86", scoreEmpty: "#d8c49a", centre: "clinic",
+      poms: [[92, 232, 6.5, "#ff5d47", "#ffffff"], [126, 234, 6.5, "#14b8c4", "#ffffff"],
+             [160, 235, 6.5, "#ffd75e", "#ff8fb3"], [194, 234, 6.5, "#14b8c4", "#ffffff"],
+             [228, 232, 6.5, "#ff5d47", "#ffffff"]],
     },
     custom: {
       body: ["#a855f7", "#7c3aed", "#581c87"], outline: "#3b0764",
@@ -280,13 +280,13 @@ function drawSweater(session) {
       `<rect x="70" y="${y - 4}" width="180" height="3" fill="${T.bandTrim[0]}"/>` +
       `<rect x="70" y="${y + 25}" width="180" height="3" fill="${T.bandTrim[1]}"/>`;
     if (T.bandStyle === "argyle") {
-      const fills = ["#7c3aed", "#f0abfc", "#ede9fe"];
+      const fills = ["#2b3a7d", "#f2b63c", "#f6eeda"];
       for (let i = 0; i < 6; i++) {
         const cx = 85 + i * 30, cy = y + 12;
         out += `<path d="M${cx} ${cy - 11} L${cx + 13} ${cy} L${cx} ${cy + 11} L${cx - 13} ${cy} Z" ` +
                `fill="${fills[(i + flip) % 3]}" stroke="rgba(20,8,4,.4)" stroke-width="1"/>` +
                `<path d="M${cx - 13} ${cy - 11} L${cx + 13} ${cy + 11} M${cx + 13} ${cy - 11} ` +
-               `L${cx - 13} ${cy + 11}" stroke="#ffffff" stroke-width="1.6" ` +
+               `L${cx - 13} ${cy + 11}" stroke="#f6eeda" stroke-width="1.6" ` +
                `stroke-dasharray="3.4 3" fill="none"/>`;
       }
     } else if (T.bandStyle === "zigzag") {
@@ -317,7 +317,7 @@ function drawSweater(session) {
     return out;
   }
 
-  /* Fly.io balloon knitted into every centrepiece, Christmas garland below. */
+  /* Fly.io balloon knitted into landlord and custom centrepieces only. */
   function flyBalloon(cx, cy, scale, main, accent) {
     const w=31*scale,h=29*scale;
     return `<g><path d="M${cx} ${cy+h} C${cx-w} ${cy+h*.45} ${cx-w*.82} ${cy-h} ${cx} ${cy-h} C${cx+w*.82} ${cy-h} ${cx+w} ${cy+h*.45} ${cx} ${cy+h} Z" fill="${main}" stroke="#170f38" stroke-width="${2.2*scale}" stroke-linejoin="round"/>`+
@@ -424,20 +424,20 @@ function drawSweater(session) {
       out += `<circle cx="${160 - dx}" cy="${dy}" r="2.6" fill="#f6eeda"/>` +
              `<circle cx="${160 + dx}" cy="${dy}" r="2.6" fill="#f6eeda"/>`;
     }
-    return out + flyBalloon(92,122,.8,"#7c3aed","#f0abfc") + flyBalloon(228,122,.8,"#4c1d95","#fbbf24") + spriteGarland(192);
+    return out;
   }
 
   function clinicCross() {
     let out = "";
     // Big medical cross in a teal ring.
-    out += `<circle cx="160" cy="128" r="34" fill="#ffffff" stroke="#7c3aed" stroke-width="6"/>` +
+    out += `<circle cx="160" cy="128" r="34" fill="#ffffff" stroke="#0e7c86" stroke-width="6"/>` +
       `<circle cx="160" cy="128" r="34" fill="none" stroke="rgba(20,8,4,.25)" stroke-width="1.4"/>` +
       `<path d="M149 106 L171 106 L171 117 L182 117 L182 139 L171 139 L171 150 ` +
       `L149 150 L149 139 L138 139 L138 117 L149 117 Z" fill="#ff3b30" ` +
       `stroke="#b91c1c" stroke-width="2" stroke-linejoin="round"/>`;
     // Heartbeat line knitted across the chest under the cross.
     out += `<path d="M78 178 L118 178 L128 164 L140 190 L150 178 L170 178 L180 164 ` +
-           `L192 190 L202 178 L242 178" fill="none" stroke="#7c3aed" stroke-width="5" ` +
+           `L192 190 L202 178 L242 178" fill="none" stroke="#0e7c86" stroke-width="5" ` +
            `stroke-linecap="round" stroke-linejoin="round"/>` +
            `<path d="M78 178 L118 178 L128 164 L140 190 L150 178 L170 178 L180 164 ` +
            `L192 190 L202 178 L242 178" fill="none" stroke="#ff5d47" stroke-width="2.2" ` +
@@ -447,10 +447,10 @@ function drawSweater(session) {
       const cx = 160 + dir * 62;
       out += `<path d="M${cx - 4} 106 L${cx + 4} 106 L${cx + 4} 112 L${cx + 10} 112 ` +
              `L${cx + 10} 120 L${cx + 4} 120 L${cx + 4} 126 L${cx - 4} 126 L${cx - 4} 120 ` +
-             `L${cx - 10} 120 L${cx - 10} 112 L${cx - 4} 112 Z" fill="#a78bfa"/>` +
-             snowflake(cx, 152, 8, "#7c3aed", "#e879f9");
+             `L${cx - 10} 120 L${cx - 10} 112 L${cx - 4} 112 Z" fill="#14b8c4"/>` +
+             snowflake(cx, 152, 8, "#0e7c86", "#ff5d47");
     }
-    return out + flyBalloon(92,128,.82,"#7c3aed","#f0abfc") + flyBalloon(228,128,.82,"#581c87","#fbbf24") + spriteGarland(190);
+    return out;
   }
 
   function starCentre() {

@@ -41,11 +41,11 @@ https://the-stand-in-catza.sprites.app
 - **Sweater status board.** A knitted SVG panel whose stitches encode
   score, boundary, facts, and concessions live. It is the status board,
   not a costume. Every scenario knits a completely different ugly
-  sweater model in a Fly.io x Christmas theme: landlord in indigo with
-  a reindeer, manager in a deep violet turtleneck with argyle, clinic in
-  lavender white, custom in bright violet with a star. Every model knits
-  in Fly balloons, snowflakes, and a garland, and its Christmas lights
-  follow your score. Dress it up to
+  sweater model: landlord in indigo with a reindeer and custom in bright
+  violet with a star wear the Fly.io x Christmas theme, with Fly balloons,
+  snowflakes, and a garland knitted in. Manager keeps its original navy
+  turtleneck with argyle, clinic its original cream and teal. Christmas
+  lights follow your score. Dress it up to
   taste: swap a Santa hat, scarf, garland, bells, candy canes, star,
   snowflake brooch, and wings, plus scarf and light colours. Choices
   persist and ride along in the downloadable sweater card.
