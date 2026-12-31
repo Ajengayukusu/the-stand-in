@@ -164,9 +164,9 @@ function drawSweater(session) {
   }
   const score = session ? session.score : 0;
   const lastMark = marks.length ? marks[marks.length - 1] : "";
-  const color = { boundary_kept: "#3ddc97", boundary_breached: "#ff5d47",
-                  clear_ask: "#f2b63c", fact_used: "#f6eeda",
-                  next_step: "#7fd4ff", delay: "#c9a37e", apology: "#ff9d5c" };
+  const color = { boundary_kept: "#c4b5fd", boundary_breached: "#f0abfc",
+                  clear_ask: "#e9d5ff", fact_used: "#ffffff",
+                  next_step: "#a78bfa", delay: "#8b5cf6", apology: "#e879f9" };
 
   /* One complete garment design per scenario. Nothing but the data layer
      (mark stitches, score band) is shared between models. */
@@ -1337,15 +1337,15 @@ async function downloadSweaterCard() {
     bg.addColorStop(1, "#312e81");
     ctx.fillStyle = bg; ctx.fillRect(0, 0, 1200, 1500);
     const glow = ctx.createRadialGradient(600, 130, 40, 600, 130, 720);
-    glow.addColorStop(0, "rgba(242,182,60,.30)"); glow.addColorStop(1, "rgba(242,182,60,0)");
+    glow.addColorStop(0, "rgba(196,181,253,.34)"); glow.addColorStop(1, "rgba(196,181,253,0)");
     ctx.fillStyle = glow; ctx.fillRect(0, 0, 1200, 1500);
-    ctx.strokeStyle = "rgba(242,182,60,.55)"; ctx.lineWidth = 3;
+    ctx.strokeStyle = "rgba(221,214,254,.65)"; ctx.lineWidth = 3;
     ctx.strokeRect(36, 36, 1128, 1428);
     ctx.textAlign = "center";
     ctx.fillStyle = "#faf7ff";
     ctx.font = "700 74px Georgia, serif";
     ctx.fillText("THE STAND-IN", 600, 142);
-    ctx.fillStyle = "#f2b63c";
+    ctx.fillStyle = "#e9d5ff";
     ctx.font = "600 34px Georgia, serif";
     ctx.fillText(scenarioName, 600, 202, 1040);
     ctx.drawImage(img, 120, 238, 960, 792);
@@ -1355,7 +1355,7 @@ async function downloadSweaterCard() {
     ctx.fillStyle = "#ddd0ff";
     ctx.font = "34px Georgia, serif";
     ctx.fillText("session score / 100", 600, 1246);
-    ctx.fillStyle = "#f2b63c";
+    ctx.fillStyle = "#e9d5ff";
     ctx.font = "600 36px Georgia, serif";
     ctx.fillText("Rehearse the hard conversation before it costs you.", 600, 1332, 1040);
     ctx.fillStyle = "#bda8f2";
