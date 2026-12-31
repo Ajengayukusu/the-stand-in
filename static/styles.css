@@ -584,3 +584,97 @@ main{position:relative; z-index:1; max-width:1320px; margin:0 auto; padding:var(
 }
 
 ::placeholder{color:#bda8f2; opacity:1}
+
+/* ---------- Fly.io x Christmas identity ---------- */
+/* Sprite sky: sparse stars and snow over the violet gradient. */
+.fly-sky{position:fixed; inset:0; z-index:0; pointer-events:none; overflow:hidden;
+  background-image:
+    radial-gradient(circle, rgba(255,255,255,.95) 1.1px, transparent 1.7px),
+    radial-gradient(circle, rgba(221,214,254,.8) 1px, transparent 1.6px),
+    radial-gradient(circle, rgba(240,171,252,.75) 1.2px, transparent 1.9px),
+    radial-gradient(circle, rgba(255,255,255,.55) 1.6px, transparent 2.4px);
+  background-size:190px 170px, 260px 230px, 340px 300px, 150px 210px;
+  background-position:12px 18px, 90px 70px, 170px 30px, 40px 120px;
+  opacity:.5;
+  animation:snow-drift 26s linear infinite;
+  -webkit-mask-image:linear-gradient(180deg,#000 0%,rgba(0,0,0,.75) 55%,transparent 96%);
+  mask-image:linear-gradient(180deg,#000 0%,rgba(0,0,0,.75) 55%,transparent 96%)}
+@keyframes snow-drift{
+  from{background-position:12px -40px, 90px 10px, 170px -70px, 40px 40px}
+  to{background-position:-30px 300px, 55px 470px, 130px 530px, 5px 460px}}
+.sky-balloon{position:absolute; filter:drop-shadow(0 14px 24px rgba(40,25,80,.35))}
+.sky-balloon-a{width:66px; top:84px; right:39.5vw; opacity:.9; animation:balloon-float 9s var(--ease-io) infinite alternate}
+.sky-balloon-b{width:54px; top:196px; left:1.1vw; opacity:.68; animation:balloon-float 11s var(--ease-io) infinite alternate-reverse}
+@keyframes balloon-float{from{transform:translateY(-7px) rotate(-1.6deg)}to{transform:translateY(11px) rotate(1.8deg)}}
+/* Indigo hills from the Fly reference, only a whisper at the foot of the sky. */
+.sky-hills{position:absolute; left:-4%; right:-4%; bottom:-72px; height:150px; opacity:.34;
+  background:
+    linear-gradient(135deg, transparent 49.4%, #281950 50%) 0 0/340px 150px no-repeat,
+    linear-gradient(225deg, transparent 49.4%, #281950 50%) 210px 34px/300px 150px no-repeat,
+    linear-gradient(180deg, transparent 62%, #281950 63%)}
+/* Garland of ornament lights under the top bar. */
+.topbar::after{content:""; position:absolute; left:0; right:0; bottom:-9px; height:14px; pointer-events:none;
+  background-image:
+    radial-gradient(circle at 50% 78%, #ffffff 2.6px, rgba(196,181,253,.55) 4.6px, transparent 6px),
+    radial-gradient(circle at 50% 78%, #f0abfc 2.6px, rgba(217,70,239,.45) 4.6px, transparent 6px),
+    radial-gradient(circle at 50% 78%, #c4b5fd 2.6px, rgba(139,92,246,.5) 4.6px, transparent 6px);
+  background-size:72px 14px, 72px 14px, 72px 14px;
+  background-position:6px 0, 30px 2px, 54px 0;
+  background-repeat:repeat-x;
+  filter:drop-shadow(0 2px 5px rgba(196,181,253,.65))}
+.brand-mark{width:27px; height:32px}
+.brand:hover .brand-mark{transform:translateY(-2px) rotate(-4deg)}
+/* Star accent on page titles, no extra words. */
+.page-title::after{content:" ✦"; color:#f0abfc; font-size:.55em; vertical-align:.55em;
+  text-shadow:0 0 14px rgba(240,171,252,.8)}
+.promise em{position:relative}
+/* Counterpart panel: faint snow and a garland edge. */
+.counterpart::before{content:""; position:absolute; inset:0; pointer-events:none; opacity:.55;
+  background-image:
+    radial-gradient(circle, rgba(255,255,255,.85) 1px, transparent 1.6px),
+    radial-gradient(circle, rgba(240,171,252,.7) 1.1px, transparent 1.8px);
+  background-size:130px 110px, 190px 150px; background-position:18px 14px, 80px 46px;
+  -webkit-mask-image:linear-gradient(180deg,#000,transparent 72%);
+  mask-image:linear-gradient(180deg,#000,transparent 72%)}
+.counterpart{box-shadow:var(--shadow-card), inset 0 1px 0 rgba(221,214,254,.12), inset 0 14px 0 -11px rgba(196,181,253,.35)}
+/* Sweater scene: night sky, garland lights across the top, sweater stays hero. */
+.sweater-3d{
+  background:
+    radial-gradient(circle, rgba(255,255,255,.9) 1px, transparent 1.6px),
+    radial-gradient(circle, rgba(240,171,252,.75) 1.1px, transparent 1.8px),
+    radial-gradient(340px 200px at 50% -12%, rgba(221,214,254,.55), transparent 64%),
+    linear-gradient(180deg,#8b5cf6, #4c2f8f 78%);
+  background-size:92px 78px, 140px 112px, auto, auto;
+  background-position:10px 8px, 52px 30px, 0 0, 0 0}
+.sweater-3d::before{content:""; position:absolute; top:5px; left:14px; right:14px; height:16px; z-index:2;
+  pointer-events:none; transform:translateZ(48px);
+  background-image:
+    radial-gradient(circle at 50% 80%, #ffffff 2.4px, rgba(196,181,253,.6) 4.2px, transparent 5.6px),
+    radial-gradient(circle at 50% 80%, #f0abfc 2.4px, rgba(217,70,239,.5) 4.2px, transparent 5.6px),
+    radial-gradient(circle at 50% 80%, #ddd6fe 2.4px, rgba(139,92,246,.55) 4.2px, transparent 5.6px);
+  background-size:54px 16px, 54px 16px, 54px 16px;
+  background-position:2px 0, 20px 3px, 38px 0; background-repeat:repeat-x;
+  filter:drop-shadow(0 2px 5px rgba(221,214,254,.8))}
+/* Proof and eval cards get the same garland edge. */
+.proof-block::before{height:12px; top:2px;
+  background-image:
+    radial-gradient(circle at 50% 78%, #ffffff 2.2px, rgba(196,181,253,.55) 4px, transparent 5.4px),
+    radial-gradient(circle at 50% 78%, #f0abfc 2.2px, rgba(217,70,239,.45) 4px, transparent 5.4px);
+  background-size:56px 12px, 56px 12px; background-position:8px 0, 36px 2px; background-repeat:repeat-x}
+.eval-metric::before{content:"✦"; position:absolute; top:10px; right:14px; color:#f0abfc;
+  font-size:.85rem; text-shadow:0 0 12px rgba(240,171,252,.85)}
+.brief-card::after{content:"✦"; position:absolute; top:14px; right:20px; color:#a855f7;
+  font-size:1rem; text-shadow:0 0 10px rgba(168,85,247,.55)}
+/* Scenario chips: tiny snow dot before the label. */
+.chip::before{content:""; display:inline-block; width:6px; height:6px; border-radius:50%;
+  margin-right:8px; vertical-align:2px; background:#ddd6fe;
+  box-shadow:0 0 7px rgba(221,214,254,.9)}
+.chip.is-active::before{background:#7c3aed; box-shadow:0 0 7px rgba(124,58,237,.65)}
+@media (max-width:900px){
+  .sky-balloon-a{width:52px; top:118px; right:14px; opacity:.62}
+  .sky-balloon-b{display:none}
+  .sky-hills{opacity:.22}
+}
+@media (prefers-reduced-motion:reduce){
+  .fly-sky,.sky-balloon{animation:none !important}
+}
